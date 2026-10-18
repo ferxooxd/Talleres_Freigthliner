@@ -126,3 +126,62 @@ h2{color:#283593;margin-top:30px}
 </body>
 </html>"""
 
+
+@app.get("/delete-account", response_class=HTMLResponse, tags=["Public"])
+@app.get("/data-deletion", response_class=HTMLResponse, tags=["Public"])
+@app.get("/account-deletion", response_class=HTMLResponse, tags=["Public"])
+def delete_account_page():
+    return """<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eliminación de Cuenta y Datos - TF Centro Automotriz</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:0 auto;padding:20px;line-height:1.6;color:#333}
+h1{color:#1a237e;border-bottom:2px solid #1a237e;padding-bottom:10px}
+h2{color:#283593;margin-top:30px}
+.card{background:#f5f5f5;border-left:4px solid #1a237e;padding:15px;margin:20px 0}
+</style>
+</head>
+<body>
+<h1>Solicitud de Eliminación de Cuenta y Datos</h1>
+<p><strong>TF Centro Automotriz</strong></p>
+
+<p>En TF Centro Automotriz respetamos su privacidad y le damos control total sobre sus datos personales. Si desea eliminar su cuenta y toda la información asociada, siga los pasos descritos a continuación.</p>
+
+<h2>1. ¿Cómo solicitar la eliminación de su cuenta?</h2>
+<p>Para solicitar la eliminación definitiva de su cuenta de usuario y sus datos personales, puede hacerlo de las siguientes maneras:</p>
+<div class="card">
+    <p><strong>Opción 1: Por correo electrónico</strong></p>
+    <p>Envíe un correo a <strong>serviciostf123@gmail.com</strong> con el asunto <em>"Solicitud de eliminación de cuenta"</em> indicando:</p>
+    <ul>
+        <li>Su nombre completo</li>
+        <li>El correo electrónico registrado en la aplicación</li>
+        <li>El número de teléfono asociado</li>
+    </ul>
+    <p><strong>Opción 2: Desde la aplicación móvil</strong></p>
+    <p>Inicie sesión en la app TF Centro Automotriz, vaya a su <strong>Perfil</strong> y seleccione la opción <strong>"Eliminar cuenta"</strong>.</p>
+</div>
+
+<h2>2. ¿Qué datos se eliminan?</h2>
+<p>Una vez confirmada la solicitud, eliminaremos de forma permanente:</p>
+<ul>
+    <li>Datos de perfil (nombre, correo electrónico, teléfono, contraseña cifrada).</li>
+    <li>Vehículos asociados a su perfil.</li>
+    <li>Historial de agendamiento de citas.</li>
+    <li>Preferencias y tokens de notificación.</li>
+</ul>
+
+<h2>3. ¿Qué datos se conservan y por qué?</h2>
+<p>Por normatividad legal y tributaria en Colombia, cierta información como facturas y órdenes de servicio ya ejecutadas y facturadas deben conservarse durante el periodo exigido por la ley tributaria antes de ser destruidas.</p>
+
+<h2>4. Tiempo de procesamiento</h2>
+<p>La eliminación de la cuenta y sus datos personales se procesa en un plazo máximo de <strong>5 días hábiles</strong> a partir de la recepción de su solicitud.</p>
+
+<h2>5. Contacto</h2>
+<p>Si tiene dudas sobre el proceso de eliminación de datos, puede escribirnos a <strong>serviciostf123@gmail.com</strong>.</p>
+</body>
+</html>"""
+
+
