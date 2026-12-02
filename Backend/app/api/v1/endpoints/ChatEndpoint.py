@@ -238,6 +238,11 @@ def _queue_new_message_notification(
     if not target_recipient_ids:
         return
 
+    # Obtener nombre del remitente para incluirlo en la notificación
+    with SessionLocal() as db:
+        sender = db.query(User).filter(User.id_usuario == sender_id).first()
+        sender_name = f"{sender.nombre} {sender.apellido}" if sender else "Usuario"
+
     contact_candidates = _sender_contact_candidates(sender_id, sender_role)
     excluded_device_ids: list[str] = []
     for recipient_id in target_recipient_ids:
@@ -254,6 +259,7 @@ def _queue_new_message_notification(
             "type": NotificationType.new_message.value,
             "chat_id": _chat_id_for_direct_message(sender_id, target_recipient_ids),
             "contact_id": str(sender_id),
+            "contact_name": sender_name,
             "message_id": str(message_id),
         },
         background_tasks=background_tasks,
