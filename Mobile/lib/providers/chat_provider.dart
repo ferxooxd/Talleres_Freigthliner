@@ -157,8 +157,10 @@ class ChatProvider extends ChangeNotifier {
       final optimisticIndex = _messages.indexWhere(
         (m) =>
             m.id < 0 &&
-            m.content == message.content &&
-            m.senderId == message.senderId,
+            m.senderId == message.senderId &&
+            (m.isAudio && message.isAudio
+                ? true
+                : m.content == message.content),
       );
 
       if (optimisticIndex != -1) {
@@ -457,6 +459,66 @@ class ChatProvider extends ChangeNotifier {
     }
 
     _channel!.sink.add(jsonEncode(payload));
+  }
+
+  Future<String?> uploadVoiceMessage(String filePath) async {
+    try {
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(
+          filePath,
+          filename: 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
+        ),
+      });
+      final response = await _httpClient.post(
+        '/upload-image/audio',
+        data: formData,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final url = response.data?['url'];
+        return url is String ? url : null;
+      }
+    } catch (e) {
+      debugPrint('Error uploading voice message: $e');
+    }
+    return null;
+  }
+
+  Future<bool> sendVoiceMessage(
+    dynamic receiverId,
+    String filePath, {
+    int? senderId,
+    String caption = '',
+  }) async {
+    final audioUrl = await uploadVoiceMessage(filePath);
+    if (audioUrl == null) return false;
+    if (!_isConnected || _channel == null) return false;
+
+    if (senderId != null) {
+      final tempMsg = MessageModel(
+        id: -DateTime.now().millisecondsSinceEpoch,
+        senderId: senderId,
+        receiverId: receiverId is int ? receiverId : 0,
+        content: caption,
+        messageType: 'audio',
+        audioUrl: filePath,
+        timestamp: DateTime.now().toIso8601String(),
+        isRead: false,
+        apiStatus: MessageStatus.sent.apiValue,
+      );
+      _messages = [tempMsg, ..._messages];
+      _rememberLatestMessageActivity(tempMsg);
+      notifyListeners();
+    }
+
+    _channel!.sink.add(
+      jsonEncode({
+        'receiver_id': receiverId,
+        'content': caption,
+        'message_type': 'audio',
+        'audio_url': audioUrl,
+      }),
+    );
+    return true;
   }
 
   void disconnect() {

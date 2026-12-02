@@ -6,6 +6,7 @@ import 'admin_receipts_tab.dart';
 import 'admin_overview_tab.dart';
 import 'admin_reports_tab.dart';
 import 'admin_comments_tab.dart';
+import 'admin_mechanic_orders_tab.dart';
 
 class AdminMoreOptionsTab extends StatefulWidget {
   const AdminMoreOptionsTab({super.key});
@@ -23,6 +24,7 @@ class _AdminMoreOptionsTabState extends State<AdminMoreOptionsTab> {
     const AdminReceiptsTab(),
     const AdminReportsTab(),
     const AdminCommentsTab(),
+    const AdminMechanicOrdersTab(),
   ];
 
   final List<String> _subTabTitles = [
@@ -31,6 +33,7 @@ class _AdminMoreOptionsTabState extends State<AdminMoreOptionsTab> {
     'Recibos y Facturación',
     'Historial de Vehículos',
     'Comentarios',
+    'Órdenes de Técnicos',
   ];
 
   @override
@@ -99,6 +102,7 @@ class _AdminMoreOptionsTabState extends State<AdminMoreOptionsTab> {
               _buildMenuCard(context, 2, Icons.receipt_long_rounded, 'Recibos', const Color(0xFF06b6d4)),
               _buildMenuCard(context, 3, Icons.history_rounded, 'Historial', AppTheme.amber),
               _buildMenuCard(context, 4, Icons.forum_rounded, 'Comentarios', Colors.orange),
+              _buildMenuCard(context, 5, Icons.engineering_rounded, 'Técnicos', Colors.teal),
             ],
           ),
         ],

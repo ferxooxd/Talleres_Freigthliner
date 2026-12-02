@@ -353,6 +353,41 @@ class AdminService:
         return order
         
     @staticmethod
+    def get_mechanics(db: Session):
+        """Retorna los usuarios con rol Tecnico (mecanicos)."""
+        from app.core.Enum import UserRole
+        return db.query(User).filter(User.rol == UserRole.mechanic).all()
+
+    @staticmethod
+    def get_orders_by_mechanic(db: Session, id_mecanico: int, month: str | None = None):
+        """Retorna las ordenes asignadas a un mecanico.
+        month: formato 'YYYY-MM' para filtrar por mes de salida (o ingreso si no hay salida)."""
+        orders = (
+            db.query(ServiceOrder)
+            .filter(ServiceOrder.id_mecanico == id_mecanico)
+            .order_by(
+                ServiceOrder.fecha_salida.desc().nullslast(),
+                ServiceOrder.id_orden.desc(),
+            )
+            .all()
+        )
+
+        if month:
+            try:
+                year, mon = (int(p) for p in month.split("-"))
+            except (ValueError, AttributeError):
+                year, mon = 0, 0
+            if year and mon:
+                orders = [
+                    o
+                    for o in orders
+                    if (getattr(o.fecha_salida or o.fecha_ingreso, "year", 0) == year
+                        and getattr(o.fecha_salida or o.fecha_ingreso, "month", 0) == mon)
+                ]
+
+        return orders
+
+    @staticmethod
     def get_all_users(db: Session):
         return db.query(User).all()
 
@@ -414,6 +449,22 @@ class AdminService:
         db.commit()
         db.refresh(user)
         return user
+
+    @staticmethod
+    def get_vehicle_exits(db: Session, limit: int = 300):
+        """Retorna las ordenes entregadas (vehiculos que salieron del taller),
+        ordenadas por fecha de salida descendente."""
+        return (
+            db.query(ServiceOrder)
+            .filter(ServiceOrder.estado_orden == ServiceOrderState.ENTREGADO)
+            .order_by(
+                ServiceOrder.fecha_salida.desc().nullslast(),
+                ServiceOrder.hora_salida.desc().nullslast(),
+                ServiceOrder.id_orden.desc(),
+            )
+            .limit(limit)
+            .all()
+        )
 
     @staticmethod
     def get_vehicle_history(db: Session, placa: str):

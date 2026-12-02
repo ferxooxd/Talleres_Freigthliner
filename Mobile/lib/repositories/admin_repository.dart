@@ -83,6 +83,32 @@ class AdminRepository {
     }
   }
 
+  Future<List<UserModel>> getMechanics() async {
+    try {
+      final response = await apiClient.get('/admin/mechanics');
+      final List<dynamic> data = response.data;
+      return data.map((json) => UserModel.fromJson(json)).toList();
+    } catch (e) {
+      throw _handleError(e, 'Error al obtener mecánicos');
+    }
+  }
+
+  Future<List<ServiceOrderModel>> getMechanicOrders(
+    int idMecanico, {
+    String? month,
+  }) async {
+    try {
+      final response = await apiClient.get(
+        '/admin/mechanics/$idMecanico/orders',
+        queryParameters: month != null ? {'month': month} : null,
+      );
+      final List<dynamic> data = response.data;
+      return data.map((json) => ServiceOrderModel.fromJson(json)).toList();
+    } catch (e) {
+      throw _handleError(e, 'Error al obtener órdenes del mecánico');
+    }
+  }
+
   Future<List<UserModel>> getAllUsers() async {
     try {
       final response = await apiClient.get('/admin/users');
@@ -127,6 +153,16 @@ class AdminRepository {
       return ServiceOrderModel.fromJson(response.data);
     } catch (e) {
       throw _handleError(e, 'Error al crear orden de servicio');
+    }
+  }
+
+  Future<List<ServiceOrderModel>> getVehicleExits() async {
+    try {
+      final response = await apiClient.get('/admin/vehicles/exits');
+      final List<dynamic> data = response.data;
+      return data.map((json) => ServiceOrderModel.fromJson(json)).toList();
+    } catch (e) {
+      throw _handleError(e, 'Error al obtener vehículos que salieron');
     }
   }
 

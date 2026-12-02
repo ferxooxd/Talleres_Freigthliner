@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
 from app.integrations import firebase_client
 from app.models.DeviceTokenEntity import DeviceToken, truncate_fcm_token
+from app.models.NotificationEntity import AppNotification
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,14 @@ class NotificationService:
         payload_data = NotificationService._build_data_payload(type=type, data=data)
         excluded_devices = sorted(set(exclude_device_ids or []))
 
+        NotificationService._persist_notifications(
+            user_ids=unique_user_ids,
+            type=type,
+            title=title,
+            body=body,
+            data=payload_data,
+        )
+
         if background_tasks is not None:
             background_tasks.add_task(
                 NotificationService._send_notification_job,
@@ -60,6 +69,36 @@ class NotificationService:
             data=payload_data,
             exclude_device_ids=excluded_devices,
         )
+
+    @staticmethod
+    def _persist_notifications(
+        *,
+        user_ids: list[int],
+        type: NotificationType,
+        title: str,
+        body: str,
+        data: dict,
+    ) -> None:
+        if not user_ids:
+            return
+        db = SessionLocal()
+        try:
+            for user_id in user_ids:
+                db.add(
+                    AppNotification(
+                        user_id=user_id,
+                        type=type.value,
+                        title=title,
+                        body=body,
+                        data=data,
+                    )
+                )
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("Error persistiendo notificaciones en BD")
+        finally:
+            db.close()
 
     @staticmethod
     def _build_data_payload(*, type: NotificationType, data: dict) -> dict[str, str]:

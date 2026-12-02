@@ -56,6 +56,8 @@ def _serialize_message_payload(message: Message) -> dict:
         "sender_id": message.sender_id,
         "receiver_id": message.receiver_id,
         "content": message.content,
+        "message_type": message.message_type or "text",
+        "audio_url": message.audio_url,
         "timestamp": message.timestamp.isoformat() if message.timestamp else None,
         "is_read": message.is_read,
         "delivered_at": message.delivered_at.isoformat() if message.delivered_at else None,
@@ -143,7 +145,14 @@ async def _finalize_delivery_state(message_id: int, delivered: bool) -> dict | N
         return payload
 
 
-def _process_message_in_db(sender_id: int, sender_role: str, raw_receiver_id: any, content: str) -> dict:
+def _process_message_in_db(
+    sender_id: int,
+    sender_role: str,
+    raw_receiver_id: any,
+    content: str,
+    message_type: str = "text",
+    audio_url: str | None = None,
+) -> dict:
     """
     Ejecuta toda la lógica de base de datos de forma síncrona.
     Maneja el caso donde receiver_id es "admin" y obtiene el ID real.
@@ -180,10 +189,14 @@ def _process_message_in_db(sender_id: int, sender_role: str, raw_receiver_id: an
                 return {"error": "No tienes permisos para comunicarte con este usuario"}
 
         # Persistir el mensaje
+        if message_type == "audio" and not content:
+            content = "🎤 Mensaje de voz"
         new_message = Message(
             sender_id=sender_id,
             receiver_id=receiver_id,
-            content=content
+            content=content,
+            message_type=message_type,
+            audio_url=audio_url,
         )
         db.add(new_message)
         db.commit()
@@ -216,6 +229,7 @@ def _queue_new_message_notification(
     sender_role: str,
     recipient_ids: list[int],
     message_id: int,
+    message_type: str = "text",
     background_tasks=None,
 ) -> None:
     target_recipient_ids = sorted(
@@ -235,7 +249,7 @@ def _queue_new_message_notification(
         user_ids=target_recipient_ids,
         type=NotificationType.new_message,
         title="Nuevo mensaje",
-        body="Tienes un mensaje nuevo",
+        body="Te enviaron un mensaje de voz" if message_type == "audio" else "Tienes un mensaje nuevo",
         data={
             "type": NotificationType.new_message.value,
             "chat_id": _chat_id_for_direct_message(sender_id, target_recipient_ids),
@@ -327,18 +341,33 @@ async def websocket_endpoint(
 
             raw_receiver_id = message_data.get("receiver_id")
             content = message_data.get("content")
+            message_type = message_data.get("message_type", "text")
+            audio_url = message_data.get("audio_url")
 
-            if raw_receiver_id is None or not isinstance(content, str) or not content.strip():
+            if message_type not in ("text", "audio"):
+                message_type = "text"
+
+            has_text = isinstance(content, str) and bool(content.strip())
+            has_audio = message_type == "audio" and isinstance(audio_url, str) and bool(audio_url.strip())
+
+            if raw_receiver_id is None or (not has_text and not has_audio):
                 logger.debug("WS Error: Faltan campos obligatorios")
                 await websocket.send_json({"error": "Faltan campos obligatorios (receiver_id, content)"})
                 continue
-            
-            content = content.strip()
-            logger.debug(f"WS Recibido: sender={sender_id}, receiver={raw_receiver_id}, content={content}")
+
+            content = content.strip() if isinstance(content, str) else ""
+            audio_url = audio_url.strip() if isinstance(audio_url, str) else None
+            logger.debug(f"WS Recibido: sender={sender_id}, receiver={raw_receiver_id}, type={message_type}")
 
             try:
                 result = await asyncio.to_thread(
-                    _process_message_in_db, sender_id, sender_role, raw_receiver_id, content
+                    _process_message_in_db,
+                    sender_id,
+                    sender_role,
+                    raw_receiver_id,
+                    content,
+                    message_type,
+                    audio_url,
                 )
                 logger.debug(f"WS Guardado DB: result={result}")
             except Exception as db_e:
@@ -363,6 +392,7 @@ async def websocket_endpoint(
                 sender_role=sender_role,
                 recipient_ids=[actual_receiver_id],
                 message_id=msg_payload["id"],
+                message_type=msg_payload.get("message_type", "text"),
             )
 
             # Echo: enviar confirmación al sender para que vea su propio mensaje

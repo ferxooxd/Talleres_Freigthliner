@@ -28,3 +28,22 @@ def upload_image(
     url = CloudinaryService.upload_image(file.file)
 
     return UploadResponse(url=url)
+
+@router.post("/audio", response_model=UploadResponse, status_code=status.HTTP_201_CREATED)
+def upload_audio(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Sube un archivo de audio (nota de voz) a Cloudinary y devuelve la URL segura.
+    """
+    allowed_prefixes = ("audio/", "video/mp4", "application/octet-stream")
+    if not file.content_type or not file.content_type.startswith(allowed_prefixes):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El archivo debe ser un audio válido."
+        )
+
+    url = CloudinaryService.upload_audio(file.file)
+
+    return UploadResponse(url=url)

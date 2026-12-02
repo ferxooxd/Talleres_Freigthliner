@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
+import '../providers/notification_provider.dart';
 import 'unread_badge.dart';
 
 class DashboardHeader extends StatefulWidget {
@@ -28,6 +29,7 @@ class _DashboardHeaderState extends State<DashboardHeader> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ChatProvider>().connect();
+      context.read<NotificationProvider>().fetchUnreadCount();
     });
   }
 
@@ -76,15 +78,15 @@ class _DashboardHeaderState extends State<DashboardHeader> {
             children: [
               _HeaderIconButton(
                 icon: Icons.notifications_none_rounded,
-                onTap: () {},
+                onTap: () => context.push('/notifications'),
               ),
-              Consumer<ChatProvider>(
-                builder: (context, chatProvider, child) {
-                  if (chatProvider.unreadCount == 0) return const SizedBox();
+              Consumer<NotificationProvider>(
+                builder: (context, provider, child) {
+                  if (provider.unreadCount == 0) return const SizedBox();
                   return Positioned(
                     right: -2,
                     top: -6,
-                    child: UnreadBadge(count: chatProvider.unreadCount),
+                    child: UnreadBadge(count: provider.unreadCount),
                   );
                 },
               ),

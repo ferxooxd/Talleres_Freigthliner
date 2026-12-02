@@ -40,3 +40,28 @@ class CloudinaryService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Error al subir imagen a Cloudinary: {str(e)}"
             )
+
+    @staticmethod
+    def upload_audio(file_stream, folder: str = "talleres_freigthliner/voice_messages") -> str:
+        """
+        Sube un archivo de audio a Cloudinary y devuelve su URL segura.
+        Cloudinary maneja el audio con resource_type="video".
+        """
+        if not settings.CLOUDINARY_CLOUD_NAME:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Cloudinary no está configurado en el servidor."
+            )
+
+        try:
+            response = cloudinary.uploader.upload(
+                file_stream,
+                folder=folder,
+                resource_type="video"
+            )
+            return response.get("secure_url")
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Error al subir audio a Cloudinary: {str(e)}"
+            )

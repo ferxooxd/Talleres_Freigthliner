@@ -2,7 +2,11 @@ import 'package:dio/dio.dart';
 import '../storage/secure_storage.dart';
 
 class ApiClient {
-  static const String baseUrl = 'https://api.tfcentroautomotriz.com/api/v1';
+  // Para pruebas locales: flutter run --dart-define=API_URL=http://<IP-PC>:8000/api/v1
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://api.tfcentroautomotriz.com/api/v1',
+  );
 
   late final Dio dio;
 

@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:record/record.dart';
 import '../../models/message_model.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/auth_provider.dart';
@@ -25,8 +28,10 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final AudioRecorder _audioRecorder = AudioRecorder();
   late final ChatProvider _chatProvider;
   late final int? _currentUserId;
+  bool _isRecording = false;
 
   @override
   void initState() {
@@ -54,7 +59,75 @@ class _ChatScreenState extends State<ChatScreen> {
     _chatProvider.setActiveContact(null);
     _messageController.dispose();
     _scrollController.dispose();
+    _audioRecorder.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleRecording() async {
+    if (_isRecording) {
+      await _stopRecordingAndSend();
+      return;
+    }
+
+    try {
+      final hasPermission = await _audioRecorder.hasPermission();
+      if (!hasPermission) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Se necesita permiso de micrófono para grabar'),
+            ),
+          );
+        }
+        return;
+      }
+
+      final path =
+          '${Directory.systemTemp.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _audioRecorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path: path,
+      );
+      if (mounted) setState(() => _isRecording = true);
+    } catch (e) {
+      debugPrint('Error iniciando grabación: $e');
+    }
+  }
+
+  Future<void> _stopRecordingAndSend() async {
+    String? path;
+    try {
+      path = await _audioRecorder.stop();
+    } catch (e) {
+      debugPrint('Error deteniendo grabación: $e');
+    }
+    if (mounted) setState(() => _isRecording = false);
+
+    if (path == null || path.isEmpty) return;
+    if (File(path).lengthSync() == 0) {
+      File(path).deleteSync();
+      return;
+    }
+
+    if (!_chatProvider.isConnected) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sin conexión. Reintentando...')),
+        );
+      }
+      return;
+    }
+
+    final sent = await _chatProvider.sendVoiceMessage(
+      widget.contactId,
+      path,
+      senderId: _currentUserId,
+    );
+    if (!sent && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo enviar el audio')),
+      );
+    }
   }
 
   void _sendMessage() {
@@ -101,6 +174,18 @@ class _ChatScreenState extends State<ChatScreen> {
               );
             },
           ),
+          // Banner de grabación
+          if (_isRecording)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              color: AppTheme.red.withValues(alpha: 0.85),
+              child: const Text(
+                'Grabando... toca el micrófono para enviar',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+            ),
           Expanded(
             child: _ChatMessagesView(
               scrollController: _scrollController,
@@ -136,6 +221,21 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                       onSubmitted: (_) => _sendMessage(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  CircleAvatar(
+                    backgroundColor: _isRecording
+                        ? AppTheme.red
+                        : AppTheme.cardColor(context),
+                    child: IconButton(
+                      icon: Icon(
+                        _isRecording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                        color: _isRecording
+                            ? Colors.white
+                            : AppTheme.textMutedColor(context),
+                      ),
+                      onPressed: _toggleRecording,
                     ),
                   ),
                   const SizedBox(width: 8),
