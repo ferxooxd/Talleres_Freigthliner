@@ -171,6 +171,25 @@ def get_mechanic_orders(
     Parametro opcional month=YYYY-MM para filtrar por mes de salida."""
     return AdminService.get_orders_by_mechanic(db, id_mecanico, month)
 
+@router.get("/mechanics/{id_mecanico}/orders/report")
+def download_mechanic_orders_report(
+    id_mecanico: int,
+    month: str | None = None,
+    db: Session = Depends(get_db),
+    current_user = Depends(require_roles(UserRole.admin.value))
+):
+    """Descarga un reporte Excel de las ordenes de un mecanico.
+    Parametro opcional month=YYYY-MM para filtrar por mes de salida."""
+    from fastapi.responses import Response
+    content, filename = AdminService.build_mechanic_orders_report(
+        db, id_mecanico, month
+    )
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
 @router.get("/users", response_model=List[UserResponse])
 def get_all_users(
     db: Session = Depends(get_db),

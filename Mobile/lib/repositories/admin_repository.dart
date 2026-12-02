@@ -109,6 +109,22 @@ class AdminRepository {
     }
   }
 
+  Future<List<int>> getMechanicOrdersReport(
+    int idMecanico, {
+    String? month,
+  }) async {
+    try {
+      final response = await apiClient.get<List<int>>(
+        '/admin/mechanics/$idMecanico/orders/report',
+        queryParameters: month != null ? {'month': month} : null,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data ?? [];
+    } catch (e) {
+      throw _handleError(e, 'Error al descargar el reporte');
+    }
+  }
+
   Future<List<UserModel>> getAllUsers() async {
     try {
       final response = await apiClient.get('/admin/users');

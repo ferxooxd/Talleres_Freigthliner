@@ -388,6 +388,81 @@ class AdminService:
         return orders
 
     @staticmethod
+    def build_mechanic_orders_report(db: Session, id_mecanico: int, month: str | None = None):
+        """Genera un archivo Excel con las ordenes de un mecanico.
+        Retorna (content_bytes, filename)."""
+        import io
+        import re
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from openpyxl.utils import get_column_letter
+
+        mechanic = db.query(User).filter(User.id_usuario == id_mecanico).first()
+        if not mechanic:
+            raise HTTPException(status_code=404, detail="Mecanico no encontrado")
+
+        mechanic_name = f"{mechanic.nombre} {mechanic.apellido}".strip()
+        orders = AdminService.get_orders_by_mechanic(db, id_mecanico, month)
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Ordenes"
+
+        headers = [
+            "Numero Orden", "Placa", "Marca", "Modelo", "Tipo Vehiculo",
+            "Cliente", "Identificacion", "Telefono", "Conductor",
+            "Kilometraje Ingreso", "Trabajos a Realizar", "Informe de Trabajo",
+            "Fecha Ingreso", "Hora Ingreso", "Fecha Salida", "Hora Salida", "Estado",
+        ]
+
+        header_fill = PatternFill("solid", fgColor="1B5E20")
+        header_font = Font(bold=True, color="FFFFFF", size=11)
+
+        for col, title in enumerate(headers, start=1):
+            cell = ws.cell(row=1, column=col, value=title)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+        for row_idx, o in enumerate(orders, start=2):
+            estado = o.estado_orden.value if hasattr(o.estado_orden, "value") else str(o.estado_orden)
+            values = [
+                o.numero_orden,
+                o.placa_vehiculo or "",
+                o.marca_vehiculo or "",
+                o.modelo_vehiculo or "",
+                o.tipo_vehiculo or "",
+                o.cliente_nombre,
+                o.cliente_identificacion,
+                o.cliente_telefono,
+                o.conductor_nombre or "",
+                o.kilometraje_ingreso,
+                o.trabajos_a_realizar or "",
+                o.informe_trabajo or "",
+                o.fecha_ingreso.strftime("%d/%m/%Y") if o.fecha_ingreso else "",
+                o.hora_ingreso.strftime("%H:%M") if o.hora_ingreso else "",
+                o.fecha_salida.strftime("%d/%m/%Y") if o.fecha_salida else "",
+                o.hora_salida.strftime("%H:%M") if o.hora_salida else "",
+                estado,
+            ]
+            for col, value in enumerate(values, start=1):
+                ws.cell(row=row_idx, column=col, value=value)
+
+        # Anchos de columna aproximados
+        widths = [14, 12, 12, 14, 12, 25, 16, 14, 22, 12, 40, 40, 13, 11, 13, 11, 18]
+        for i, w in enumerate(widths, start=1):
+            ws.column_dimensions[get_column_letter(i)].width = w
+        ws.freeze_panes = "A2"
+
+        period = month if month else "TODOS"
+        safe_name = re.sub(r"[^\w\-]+", "_", mechanic_name)
+        filename = f"Reporte_{safe_name}_{period}.xlsx"
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        return buf.getvalue(), filename
+
+    @staticmethod
     def get_all_users(db: Session):
         return db.query(User).all()
 
