@@ -19,6 +19,9 @@ class AdminProvider with ChangeNotifier {
   List<ServiceOrderModel> _serviceOrders = [];
   Map<String, dynamic>? _vehicleHistory;
   List<dynamic> _allVehicles = [];
+  List<ServiceOrderModel> _vehicleExits = [];
+  List<UserModel> _mechanics = [];
+  List<ServiceOrderModel> _mechanicOrders = [];
 
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -30,6 +33,9 @@ class AdminProvider with ChangeNotifier {
   List<ServiceOrderModel> get serviceOrders => _serviceOrders;
   Map<String, dynamic>? get vehicleHistory => _vehicleHistory;
   List<dynamic> get allVehicles => _allVehicles;
+  List<ServiceOrderModel> get vehicleExits => _vehicleExits;
+  List<UserModel> get mechanics => _mechanics;
+  List<ServiceOrderModel> get mechanicOrders => _mechanicOrders;
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -230,6 +236,45 @@ class AdminProvider with ChangeNotifier {
     } catch (e) {
       _setError(e.toString());
       rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> fetchVehicleExits() async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      _vehicleExits = await _repository.getVehicleExits();
+    } catch (e) {
+      _setError(e.toString());
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> fetchMechanics() async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      _mechanics = await _repository.getMechanics();
+    } catch (e) {
+      _setError(e.toString());
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> fetchMechanicOrders(int idMecanico, {String? month}) async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      _mechanicOrders = await _repository.getMechanicOrders(
+        idMecanico,
+        month: month,
+      );
+    } catch (e) {
+      _setError(e.toString());
     } finally {
       _setLoading(false);
     }

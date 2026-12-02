@@ -43,7 +43,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AdminProvider>().fetchAllVehicles();
+      context.read<AdminProvider>().fetchVehicleExits();
       context.read<AdminProvider>().fetchReceipts();
     });
     _searchController.addListener(() {
@@ -66,6 +66,34 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     );
   }
 
+  static const _monthNames = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ];
+
+  String _monthLabel(String monthKey) {
+    final parts = monthKey.split('-');
+    if (parts.length != 2) return monthKey;
+    final month = int.tryParse(parts[0]) ?? 0;
+    final year = parts[1];
+    if (month < 1 || month > 12) return monthKey;
+    return '${_monthNames[month - 1]} $year';
+  }
+
+  String _exitMonthKey(ServiceOrderModel order) {
+    final raw = order.fechaSalida ?? order.fechaIngreso;
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return 'sin-fecha';
+    return '${parsed.month.toString().padLeft(2, '0')}-${parsed.year}';
+  }
+
+  String _formatExitDate(ServiceOrderModel order) {
+    final raw = order.fechaSalida ?? order.fechaIngreso;
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormat('dd/MM/yyyy').format(parsed.toLocal());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<AdminProvider>(
@@ -79,18 +107,30 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   }
 
   Widget _buildVehicleList(BuildContext context, AdminProvider provider) {
-    if (provider.isLoading && provider.allVehicles.isEmpty) {
+    if (provider.isLoading && provider.vehicleExits.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppTheme.green),
       );
     }
 
     final query = _searchController.text.trim().toUpperCase();
-    final vehicles = provider.allVehicles.where((v) {
+    final exits = provider.vehicleExits.where((order) {
       if (query.isEmpty) return true;
-      final placa = v['placa'].toString().toUpperCase();
-      return placa.contains(query);
+      return (order.placaVehiculo ?? '')
+          .toUpperCase()
+          .contains(query);
     }).toList();
+
+    // Agrupar por mes de salida, manteniendo el orden descendente del backend
+    final grouped = <String, List<ServiceOrderModel>>{};
+    for (final order in exits) {
+      grouped.putIfAbsent(_exitMonthKey(order), () => []).add(order);
+    }
+    final monthKeys = grouped.keys.toList()..sort((a, b) {
+        if (a == 'sin-fecha') return 1;
+        if (b == 'sin-fecha') return -1;
+        return b.compareTo(a);
+      });
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -127,56 +167,97 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: vehicles.isEmpty
+            child: exits.isEmpty
                 ? const Center(
                     child: Text(
-                      'No se encontraron vehículos.',
+                      'No se encontraron vehículos que hayan salido.',
                       style: TextStyle(color: Colors.grey),
                     ),
                   )
-                : ListView.builder(
-                    itemCount: vehicles.length,
-                    itemBuilder: (context, index) {
-                      final v = vehicles[index];
-                      return Card(
-                        color: AppTheme.cardColor(context),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: AppTheme.borderColor(context),
-                          ),
-                        ),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          leading: const Icon(
-                            Icons.directions_car,
-                            color: AppTheme.amber,
-                          ),
-                          title: Text(
-                            v['placa']?.toString() ?? 'Sin Placa',
-                            style: TextStyle(
-                              color: AppTheme.textColor(context),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '${v['marca']} ${v['modelo']} - ${v['tipo_vehiculo']}',
-                            style: TextStyle(
-                              color: AppTheme.textMutedColor(context),
-                            ),
-                          ),
-                          trailing: Icon(
-                            Icons.arrow_forward_ios,
-                            color: AppTheme.textMutedColor(context),
-                            size: 16,
-                          ),
-                          onTap: () => _selectVehicle(v),
-                        ),
-                      );
-                    },
+                : RefreshIndicator(
+                    color: AppTheme.green,
+                    onRefresh: provider.fetchVehicleExits,
+                    child: ListView.builder(
+                      itemCount: monthKeys.fold<int>(
+                        0,
+                        (sum, key) => sum + 1 + grouped[key]!.length,
+                      ),
+                      itemBuilder: (context, index) {
+                        var cursor = index;
+                        for (final key in monthKeys) {
+                          final items = grouped[key]!;
+                          if (cursor == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                top: 8,
+                                bottom: 8,
+                                left: 4,
+                              ),
+                              child: Text(
+                                _monthLabel(key),
+                                style: GoogleFonts.rajdhani(
+                                  color: AppTheme.textMutedColor(context),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            );
+                          }
+                          cursor--;
+                          if (cursor < items.length) {
+                            return _buildExitCard(context, items[cursor]);
+                          }
+                          cursor -= items.length;
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildExitCard(BuildContext context, ServiceOrderModel order) {
+    final subtitleParts = <String>[
+      if (order.marcaVehiculo != null) order.marcaVehiculo!,
+      if (order.modeloVehiculo != null) order.modeloVehiculo!,
+      if (order.tipoVehiculo != null) order.tipoVehiculo!,
+    ];
+
+    return Card(
+      color: AppTheme.cardColor(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: AppTheme.borderColor(context)),
+      ),
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: const Icon(Icons.directions_car, color: AppTheme.amber),
+        title: Text(
+          order.placaVehiculo ?? 'Sin Placa',
+          style: TextStyle(
+            color: AppTheme.textColor(context),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Text(
+          '${subtitleParts.join(' - ')}\n'
+          'Cliente: ${order.clienteNombre}  •  Salió: ${_formatExitDate(order)}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: AppTheme.textMutedColor(context)),
+        ),
+        isThreeLine: true,
+        trailing: Icon(
+          Icons.arrow_forward_ios,
+          color: AppTheme.textMutedColor(context),
+          size: 16,
+        ),
+        onTap: order.placaVehiculo == null
+            ? null
+            : () => _selectVehicle({'placa': order.placaVehiculo}),
       ),
     );
   }

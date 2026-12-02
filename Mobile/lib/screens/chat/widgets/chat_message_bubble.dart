@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/message_model.dart';
+import 'audio_message_player.dart';
 import 'message_status_icon.dart';
 
 class ChatMessageBubble extends StatelessWidget {
@@ -56,16 +57,36 @@ class ChatMessageBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    message.content,
-                    textAlign: TextAlign.start,
-                    softWrap: true,
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 15,
-                      height: 1.25,
+                  if (message.isAudio) ...[
+                    AudioMessagePlayer(
+                      audioUrl: message.audioUrl!,
+                      isMe: isMe,
                     ),
-                  ),
+                    if (message.content.isNotEmpty &&
+                        message.content != '🎤 Mensaje de voz') ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        message.content,
+                        textAlign: TextAlign.start,
+                        softWrap: true,
+                        style: TextStyle(
+                          color: textColor,
+                          fontSize: 15,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ] else
+                    Text(
+                      message.content,
+                      textAlign: TextAlign.start,
+                      softWrap: true,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 15,
+                        height: 1.25,
+                      ),
+                    ),
                   const SizedBox(height: 3),
                   Row(
                     mainAxisSize: MainAxisSize.min,

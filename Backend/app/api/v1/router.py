@@ -11,6 +11,7 @@ from app.api.v1.endpoints.BookingEndpoint import router as booking_router
 from app.api.v1.endpoints.ServiceOrderEndpoint import router as service_order_router
 from app.api.v1.endpoints import ChatEndpoint
 from app.api.v1.endpoints.DeviceTokenEndpoint import router as device_token_router
+from app.api.v1.endpoints.NotificationEndpoint import router as notification_router
 
 
 api_router = APIRouter()
@@ -34,4 +35,9 @@ api_router.include_router(
     device_token_router,
     prefix="/device-tokens",
     tags=["Device Tokens"],
+)
+api_router.include_router(
+    notification_router,
+    prefix="/notifications",
+    tags=["Notifications"],
 )

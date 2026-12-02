@@ -11,6 +11,10 @@ class MessageModel {
   @JsonKey(name: 'receiver_id')
   final int receiverId;
   final String content;
+  @JsonKey(name: 'message_type')
+  final String? messageType;
+  @JsonKey(name: 'audio_url')
+  final String? audioUrl;
   final String? timestamp;
   @JsonKey(name: 'is_read')
   final bool? isRead;
@@ -26,6 +30,8 @@ class MessageModel {
     required this.senderId,
     required this.receiverId,
     required this.content,
+    this.messageType,
+    this.audioUrl,
     this.timestamp,
     this.isRead,
     this.deliveredAt,
@@ -45,11 +51,15 @@ class MessageModel {
     return MessageStatus.sent;
   }
 
+  bool get isAudio => messageType == 'audio' && audioUrl != null;
+
   MessageModel copyWith({
     int? id,
     int? senderId,
     int? receiverId,
     String? content,
+    String? messageType,
+    String? audioUrl,
     String? timestamp,
     bool? isRead,
     String? deliveredAt,
@@ -61,6 +71,8 @@ class MessageModel {
       senderId: senderId ?? this.senderId,
       receiverId: receiverId ?? this.receiverId,
       content: content ?? this.content,
+      messageType: messageType ?? this.messageType,
+      audioUrl: audioUrl ?? this.audioUrl,
       timestamp: timestamp ?? this.timestamp,
       isRead: isRead ?? this.isRead,
       deliveredAt: deliveredAt ?? this.deliveredAt,

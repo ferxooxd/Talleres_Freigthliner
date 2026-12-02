@@ -16,6 +16,8 @@ class Message(Base):
     sender_id = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=False)
     receiver_id = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=False)
     content = Column(String(1000), nullable=False)
+    message_type = Column(String(20), default="text", nullable=False)
+    audio_url = Column(String(500), nullable=True)
     timestamp = Column(DateTime(timezone=True), server_default=func.now())
     is_read = Column(Boolean, default=False)
     delivered_at = Column(DateTime(timezone=True), nullable=True)

@@ -152,6 +152,25 @@ def assign_mechanic(
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+@router.get("/mechanics", response_model=List[UserResponse])
+def get_mechanics(
+    db: Session = Depends(get_db),
+    current_user = Depends(require_roles(UserRole.admin.value))
+):
+    """Lista los mecanicos (tecnicos) registrados."""
+    return AdminService.get_mechanics(db)
+
+@router.get("/mechanics/{id_mecanico}/orders", response_model=List[ServiceOrderResponse])
+def get_mechanic_orders(
+    id_mecanico: int,
+    month: str | None = None,
+    db: Session = Depends(get_db),
+    current_user = Depends(require_roles(UserRole.admin.value))
+):
+    """Lista las ordenes asignadas a un mecanico.
+    Parametro opcional month=YYYY-MM para filtrar por mes de salida."""
+    return AdminService.get_orders_by_mechanic(db, id_mecanico, month)
+
 @router.get("/users", response_model=List[UserResponse])
 def get_all_users(
     db: Session = Depends(get_db),
@@ -170,6 +189,15 @@ def delete_user(
         return {"mensaje": "Usuario eliminado correctamente"}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/vehicles/exits", response_model=List[ServiceOrderResponse])
+def get_vehicle_exits(
+    db: Session = Depends(get_db),
+    current_user = Depends(require_roles(UserRole.admin.value, UserRole.secretary.value))
+):
+    """Lista los vehiculos que han salido del taller (ordenes ENTREGADO),
+    ordenados por fecha de salida."""
+    return AdminService.get_vehicle_exits(db)
 
 @router.get("/vehicles/{placa}/history")
 def get_vehicle_history(

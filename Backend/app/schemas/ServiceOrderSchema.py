@@ -45,6 +45,8 @@ class ServiceOrderResponse(ServiceOrderBase):
     id_orden: int
     placa_vehiculo: Optional[str] = None
     marca_vehiculo: Optional[str] = None
+    modelo_vehiculo: Optional[str] = None
+    tipo_vehiculo: Optional[str] = None
     mecanico_nombre: Optional[str] = None
 
     class Config:

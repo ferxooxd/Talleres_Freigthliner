@@ -11,6 +11,7 @@ import '../screens/profile/personal_data_screen.dart';
 import '../screens/profile/security_password_screen.dart';
 import '../screens/profile/help_center_screen.dart';
 import '../screens/chat/chat_screen.dart';
+import '../screens/notifications/notifications_screen.dart';
 import '../screens/dashboard/secretary_dashboard_screen.dart';
 
 GoRouter createAppRouter(AuthProvider authProvider) {
@@ -118,6 +119,10 @@ GoRouter createAppRouter(AuthProvider authProvider) {
       GoRoute(
         path: '/privacy',
         builder: (context, state) => const PrivacyPolicyScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/chat',

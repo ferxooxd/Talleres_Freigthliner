@@ -20,6 +20,8 @@ class ServiceOrderModel {
   final String estadoOrden;
   final String? placaVehiculo;
   final String? marcaVehiculo;
+  final String? modeloVehiculo;
+  final String? tipoVehiculo;
   final String? mecanicoNombre;
 
   ServiceOrderModel({
@@ -44,6 +46,8 @@ class ServiceOrderModel {
     required this.estadoOrden,
     this.placaVehiculo,
     this.marcaVehiculo,
+    this.modeloVehiculo,
+    this.tipoVehiculo,
     this.mecanicoNombre,
   });
 
@@ -70,6 +74,8 @@ class ServiceOrderModel {
       estadoOrden: json['estado_orden']?.toString() ?? 'EN_DIAGNOSTICO',
       placaVehiculo: json['placa_vehiculo']?.toString(),
       marcaVehiculo: json['marca_vehiculo']?.toString(),
+      modeloVehiculo: json['modelo_vehiculo']?.toString(),
+      tipoVehiculo: json['tipo_vehiculo']?.toString(),
       mecanicoNombre: json['mecanico_nombre']?.toString(),
     );
   }
@@ -97,6 +103,8 @@ class ServiceOrderModel {
       'estado_orden': estadoOrden,
       'placa_vehiculo': placaVehiculo,
       'marca_vehiculo': marcaVehiculo,
+      'modelo_vehiculo': modeloVehiculo,
+      'tipo_vehiculo': tipoVehiculo,
       'mecanico_nombre': mecanicoNombre,
     };
   }

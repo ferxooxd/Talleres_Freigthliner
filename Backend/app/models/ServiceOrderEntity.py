@@ -57,6 +57,17 @@ class ServiceOrder(Base):
         return self.vehiculo.marca if self.vehiculo else None
 
     @property
+    def modelo_vehiculo(self) -> str:
+        return self.vehiculo.modelo if self.vehiculo else None
+
+    @property
+    def tipo_vehiculo(self):
+        if not self.vehiculo:
+            return None
+        tipo = self.vehiculo.tipo_vehiculo
+        return tipo.value if hasattr(tipo, "value") else tipo
+
+    @property
     def mecanico_nombre(self) -> str:
         if self.mecanico:
             return f"{self.mecanico.nombre} {self.mecanico.apellido}"
