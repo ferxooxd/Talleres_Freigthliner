@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 abstract class NotificationNavigator {
   void go(String location, {Object? extra});
+  void push(String location, {Object? extra});
 }
 
 class GoRouterNotificationNavigator implements NotificationNavigator {
@@ -12,6 +13,11 @@ class GoRouterNotificationNavigator implements NotificationNavigator {
   @override
   void go(String location, {Object? extra}) {
     _router.go(location, extra: extra);
+  }
+
+  @override
+  void push(String location, {Object? extra}) {
+    _router.push(location, extra: extra);
   }
 }
 
@@ -33,7 +39,12 @@ class NotificationNavigationService {
       return false;
     }
 
-    _navigator.go(destination.location, extra: destination.extra);
+    // Para el chat, usar push() para permitir volver al dashboard con la flecha
+    if (destination.location == '/chat') {
+      _navigator.push(destination.location, extra: destination.extra);
+    } else {
+      _navigator.go(destination.location, extra: destination.extra);
+    }
     return true;
   }
 

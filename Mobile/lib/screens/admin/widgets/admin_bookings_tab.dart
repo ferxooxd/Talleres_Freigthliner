@@ -6,7 +6,7 @@ import '../../../providers/admin_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/booking_model.dart';
 
-const int _rejectReasonMaxLength = 30;
+const int _rejectReasonMaxLength = 50;
 
 class AdminBookingsTab extends StatefulWidget {
   const AdminBookingsTab({super.key});
@@ -388,7 +388,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
               if (val.length > _rejectReasonMaxLength) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('El motivo no puede superar 30 caracteres'),
+                    content: Text('El motivo no puede superar 50 caracteres'),
                   ),
                 );
                 return;
