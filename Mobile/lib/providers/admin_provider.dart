@@ -280,6 +280,13 @@ class AdminProvider with ChangeNotifier {
     }
   }
 
+  Future<List<int>> downloadMechanicOrdersReport(
+    int idMecanico, {
+    String? month,
+  }) {
+    return _repository.getMechanicOrdersReport(idMecanico, month: month);
+  }
+
   Future<void> fetchVehicleHistory(String placa) async {
     _setLoading(true);
     _setError(null);

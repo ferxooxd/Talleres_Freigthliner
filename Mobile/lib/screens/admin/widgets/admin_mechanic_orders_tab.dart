@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../models/service_order_model.dart';
@@ -17,6 +22,7 @@ class AdminMechanicOrdersTab extends StatefulWidget {
 class _AdminMechanicOrdersTabState extends State<AdminMechanicOrdersTab> {
   UserModel? _selectedMechanic;
   String? _selectedMonth; // 'YYYY-MM' o null = todos
+  bool _isDownloading = false;
 
   static const _monthNames = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -62,6 +68,46 @@ class _AdminMechanicOrdersTabState extends State<AdminMechanicOrdersTab> {
             _selectedMechanic!.idUsuario,
             month: value,
           );
+    }
+  }
+
+  Future<void> _downloadReport() async {
+    final mechanic = _selectedMechanic;
+    if (mechanic == null || _isDownloading) return;
+
+    setState(() => _isDownloading = true);
+    try {
+      final bytes = await context
+          .read<AdminProvider>()
+          .downloadMechanicOrdersReport(
+            mechanic.idUsuario,
+            month: _selectedMonth,
+          );
+
+      final dir = await getTemporaryDirectory();
+      final safeName = mechanic.nombreCompleto
+          .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final period = _selectedMonth ?? 'TODOS';
+      final file = File('${dir.path}/Reporte_${safeName}_$period.xlsx');
+      await file.writeAsBytes(bytes);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Reporte de órdenes - ${mechanic.nombreCompleto}',
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo generar el reporte: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
     }
   }
 
@@ -226,6 +272,40 @@ class _AdminMechanicOrdersTabState extends State<AdminMechanicOrdersTab> {
             onChanged: _onMonthChanged,
           ),
         ),
+        // Botón descargar reporte
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isDownloading ? null : _downloadReport,
+              icon: _isDownloading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.download_rounded, size: 20),
+              label: Text(
+                _isDownloading
+                    ? 'Generando reporte...'
+                    : 'Descargar reporte Excel',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.green,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
         Expanded(
           child: _buildOrdersList(context, provider),
         ),
