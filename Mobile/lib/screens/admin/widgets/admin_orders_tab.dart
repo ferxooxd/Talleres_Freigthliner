@@ -7,6 +7,7 @@ import '../../../models/service_order_model.dart';
 import '../../../models/user_model.dart';
 import '../../../models/user_role.dart';
 import 'service_order_form_dialog.dart';
+import 'order_preview_bottom_sheet.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/report_assets.dart';
@@ -158,12 +159,25 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
                     ),
                   ),
                 ),
-                Text(
-                  '${order.fechaIngreso} ${order.horaIngreso}',
-                  style: GoogleFonts.dmSans(
-                    color: AppTheme.textMutedColor(context),
-                    fontSize: 12,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      '${order.fechaIngreso} ${order.horaIngreso}',
+                      style: GoogleFonts.dmSans(
+                        color: AppTheme.textMutedColor(context),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.visibility_outlined, size: 20),
+                      onPressed: () => _showOrderPreview(context, order),
+                      color: AppTheme.textMutedColor(context),
+                      tooltip: 'Ver detalles',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -557,6 +571,15 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
       return '$apiRoot$trimmedUrl';
     }
     return '$apiRoot/$trimmedUrl';
+  }
+
+  void _showOrderPreview(BuildContext context, ServiceOrderModel order) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => OrderPreviewBottomSheet(order: order),
+    );
   }
 
   Future<void> _finishOrder(
