@@ -349,12 +349,21 @@ class _ServiceOrderFormDialogState extends State<ServiceOrderFormDialog> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(child: _buildTextField(controller: _clienteTelController, label: 'Teléfono (10 dígitos)', icon: Icons.phone, keyboardType: TextInputType.phone, validator: (v) {
-                      if (v == null || v.isEmpty) return null; // opcional
-                      final digits = v.replaceAll(RegExp(r'\D'), '');
-                      if (digits.length != 10) return '10 dígitos requeridos';
-                      return null;
-                    })),
+                    Expanded(child: _buildTextField(
+                      controller: _clienteTelController,
+                      label: 'Teléfono (10 dígitos)',
+                      icon: Icons.phone,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      validator: (v) {
+                        if (v == null || v.isEmpty) return null; // opcional
+                        if (v.length != 10) return '10 dígitos requeridos';
+                        return null;
+                      }
+                    )),
                   ],
                 ),
                 
@@ -377,7 +386,21 @@ class _ServiceOrderFormDialogState extends State<ServiceOrderFormDialog> {
                 const SizedBox(height: 12),
                 _buildTextField(controller: _conductorNombreController, label: 'Nombre del Conductor', icon: Icons.person_outline),
                 const SizedBox(height: 12),
-                _buildTextField(controller: _conductorTelController, label: 'Teléfono del Conductor', icon: Icons.phone_outlined, keyboardType: TextInputType.phone),
+                _buildTextField(
+                  controller: _conductorTelController,
+                  label: 'Teléfono del Conductor (10 dígitos)',
+                  icon: Icons.phone_outlined,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return null; // opcional
+                    if (v.length != 10) return '10 dígitos requeridos';
+                    return null;
+                  },
+                ),
                 
                 const SizedBox(height: 32),
                 Row(

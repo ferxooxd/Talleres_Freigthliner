@@ -38,6 +38,7 @@ class AdminReportsTab extends StatefulWidget {
 class _AdminReportsTabState extends State<AdminReportsTab> {
   final TextEditingController _searchController = TextEditingController();
   dynamic _selectedVehicle;
+  final ScrollController _historyScrollController = ScrollController();
 
   @override
   void initState() {
@@ -54,6 +55,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
   @override
   void dispose() {
     _searchController.dispose();
+    _historyScrollController.dispose();
     super.dispose();
   }
 
@@ -64,6 +66,14 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     await context.read<AdminProvider>().fetchVehicleHistory(
       vehicle['placa'].toString(),
     );
+    // Scroll al inicio del historial
+    if (_historyScrollController.hasClients) {
+      _historyScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   static const _monthNames = [
@@ -281,86 +291,38 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
 
     final vehiculo = history['vehiculo'];
     final List<dynamic> rawOrders = history['ordenes'] ?? [];
-
-    // Usar los recibos que ya devuelve el backend en el historial del vehículo
     final List<dynamic> vehicleReceipts = history['recibos'] ?? [];
     final formatCurrency = NumberFormat.currency(locale: 'es_CO', symbol: '\$');
 
     return DefaultTabController(
       length: 2,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
+          // Header fijo con placa y botón volver
+          Container(
             padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            color: AppTheme.bgColor(context),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.arrow_back,
-                        color: AppTheme.textColor(context),
-                      ),
-                      onPressed: () => setState(() => _selectedVehicle = null),
-                    ),
-                    Text(
-                      'Placa: ${vehiculo['placa']}',
-                      style: GoogleFonts.rajdhani(
-                        color: AppTheme.textColor(context),
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  color: AppTheme.cardColor(context),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: AppTheme.borderColor(context)),
+                IconButton(
+                  icon: Icon(
+                    Icons.arrow_back,
+                    color: AppTheme.textColor(context),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Datos del Vehículo',
-                          style: TextStyle(
-                            color: AppTheme.amber,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Marca: ${vehiculo['marca']}',
-                          style: TextStyle(color: AppTheme.textColor(context)),
-                        ),
-                        Text(
-                          'Modelo: ${vehiculo['modelo']}',
-                          style: TextStyle(color: AppTheme.textColor(context)),
-                        ),
-                        Text(
-                          'Tipo: ${vehiculo['tipo_vehiculo']}',
-                          style: TextStyle(color: AppTheme.textColor(context)),
-                        ),
-                        if (vehiculo['propietario_nombre'] != null)
-                          Text(
-                            'Propietario: ${vehiculo['propietario_nombre']}',
-                            style: TextStyle(
-                              color: AppTheme.textColor(context),
-                            ),
-                          ),
-                      ],
-                    ),
+                  onPressed: () => setState(() => _selectedVehicle = null),
+                ),
+                Text(
+                  'Placa: ${vehiculo['placa']}',
+                  style: GoogleFonts.rajdhani(
+                    color: AppTheme.textColor(context),
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
           ),
+          // TabBar
           TabBar(
             labelColor: AppTheme.primaryColor,
             unselectedLabelColor: AppTheme.textMutedColor(context),
@@ -370,113 +332,178 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
               Tab(text: 'Recibos'),
             ],
           ),
+          // Contenido scrollable
           Expanded(
             child: TabBarView(
               children: [
-                // Tab 1: Órdenes
-                rawOrders.isEmpty
-                    ? Center(
-                        child: Text(
-                          'Este vehículo no tiene órdenes de servicio.',
-                          style: TextStyle(
-                            color: AppTheme.textMutedColor(context),
+                // Tab 1: Órdenes con CustomScrollView
+                CustomScrollView(
+                  controller: _historyScrollController,
+                  slivers: [
+                    // Sliver con datos del vehículo (se esconde al hacer scroll)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Card(
+                          color: AppTheme.cardColor(context),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: AppTheme.borderColor(context)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Datos del Vehículo',
+                                  style: TextStyle(
+                                    color: AppTheme.amber,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Marca: ${vehiculo['marca']}',
+                                  style: TextStyle(color: AppTheme.textColor(context)),
+                                ),
+                                Text(
+                                  'Modelo: ${vehiculo['modelo']}',
+                                  style: TextStyle(color: AppTheme.textColor(context)),
+                                ),
+                                Text(
+                                  'Tipo: ${vehiculo['tipo_vehiculo']}',
+                                  style: TextStyle(color: AppTheme.textColor(context)),
+                                ),
+                                if (vehiculo['propietario_nombre'] != null)
+                                  Text(
+                                    'Propietario: ${vehiculo['propietario_nombre']}',
+                                    style: TextStyle(
+                                      color: AppTheme.textColor(context),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // SliverList con las órdenes
+                    if (rawOrders.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32.0),
+                            child: Text(
+                              'Este vehículo no tiene órdenes de servicio.',
+                              style: TextStyle(
+                                color: AppTheme.textMutedColor(context),
+                              ),
+                            ),
                           ),
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: rawOrders.length,
-                        itemBuilder: (context, index) {
-                          final order = rawOrders[index];
-                          final orderModel = ServiceOrderModel.fromJson(order);
-                          final report = ReportAssetParser.parse(
-                            order['informe_trabajo']?.toString(),
-                          );
-                          return Card(
-                            color: AppTheme.cardColor(context),
-                            margin: const EdgeInsets.only(bottom: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(
-                                color: AppTheme.borderColor(context),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final order = rawOrders[index];
+                              final orderModel = ServiceOrderModel.fromJson(order);
+                              final report = ReportAssetParser.parse(
+                                order['informe_trabajo']?.toString(),
+                              );
+                              return Card(
+                                color: AppTheme.cardColor(context),
+                                margin: const EdgeInsets.only(bottom: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(
+                                    color: AppTheme.borderColor(context),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            order['numero_orden']?.toString() ??
+                                                'Orden #${order['id_orden']}',
+                                            style: TextStyle(
+                                              color: AppTheme.textColor(context),
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            order['estado_orden']?.toString() ?? '',
+                                            style: const TextStyle(
+                                              color: AppTheme.green,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
                                       Text(
-                                        order['numero_orden']?.toString() ??
-                                            'Orden #${order['id_orden']}',
+                                        'Fecha Ingreso: ${order['fecha_ingreso']}',
                                         style: TextStyle(
-                                          color: AppTheme.textColor(context),
-                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.textMutedColor(context),
                                         ),
                                       ),
-                                      Text(
-                                        order['estado_orden']?.toString() ?? '',
-                                        style: const TextStyle(
-                                          color: AppTheme.green,
-                                          fontSize: 12,
+                                      if (order['fecha_salida'] != null)
+                                        Text(
+                                          'Fecha Salida: ${order['fecha_salida']}',
+                                          style: TextStyle(
+                                            color: AppTheme.textMutedColor(context),
+                                          ),
                                         ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Cliente: ${order['cliente_nombre']} (C.C: ${order['cliente_identificacion']} / Tel: ${order['cliente_telefono']})',
+                                        style: TextStyle(
+                                          color: AppTheme.textColor(context),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Km Ingreso: ${order['kilometraje_ingreso']} | Combustible: ${order['nivel_combustible']}',
+                                        style: TextStyle(
+                                          color: AppTheme.textMutedColor(context),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Trabajos: ${order['trabajos_a_realizar']}',
+                                        style: TextStyle(
+                                          color: AppTheme.textColor(context),
+                                        ),
+                                      ),
+                                      if (report.text.isNotEmpty ||
+                                          report.hasImages)
+                                        _buildReportSummary(context, report),
+                                      const SizedBox(height: 12),
+                                      _buildServiceOrderPdfActions(
+                                        context,
+                                        orderModel,
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Fecha Ingreso: ${order['fecha_ingreso']}',
-                                    style: TextStyle(
-                                      color: AppTheme.textMutedColor(context),
-                                    ),
-                                  ),
-                                  if (order['fecha_salida'] != null)
-                                    Text(
-                                      'Fecha Salida: ${order['fecha_salida']}',
-                                      style: TextStyle(
-                                        color: AppTheme.textMutedColor(context),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Cliente: ${order['cliente_nombre']} (C.C: ${order['cliente_identificacion']} / Tel: ${order['cliente_telefono']})',
-                                    style: TextStyle(
-                                      color: AppTheme.textColor(context),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Km Ingreso: ${order['kilometraje_ingreso']} | Combustible: ${order['nivel_combustible']}',
-                                    style: TextStyle(
-                                      color: AppTheme.textMutedColor(context),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Trabajos: ${order['trabajos_a_realizar']}',
-                                    style: TextStyle(
-                                      color: AppTheme.textColor(context),
-                                    ),
-                                  ),
-                                  if (report.text.isNotEmpty ||
-                                      report.hasImages)
-                                    _buildReportSummary(context, report),
-                                  const SizedBox(height: 12),
-                                  _buildServiceOrderPdfActions(
-                                    context,
-                                    orderModel,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                                ),
+                              );
+                            },
+                            childCount: rawOrders.length,
+                          ),
+                        ),
                       ),
-                // Tab 2: Recibos
+                  ],
+                ),
+                // Tab 2: Recibos (mantener como estaba)
                 vehicleReceipts.isEmpty
                     ? Center(
                         child: Text(
