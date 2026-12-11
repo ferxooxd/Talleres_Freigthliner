@@ -148,6 +148,23 @@ class ChatProvider extends ChangeNotifier {
       return;
     }
 
+    if (decoded['type'] == 'message_deleted') {
+      final messageId = _parseMessageId(decoded['message_id']);
+      if (messageId != null) {
+        applyMessageDeleted(messageId);
+      }
+      return;
+    }
+
+    if (decoded['type'] == 'message_edited') {
+      final messageId = _parseMessageId(decoded['message_id']);
+      final content = decoded['content']?.toString();
+      if (messageId != null && content != null) {
+        applyMessageEdited(messageId, content);
+      }
+      return;
+    }
+
     final message = MessageModel.fromJson(decoded);
     _rememberLatestMessageActivity(message);
 
@@ -248,6 +265,24 @@ class ChatProvider extends ChangeNotifier {
       deliveredAt: effectiveDeliveredAt,
       apiStatus: MessageStatus.delivered.apiValue,
     );
+    _messages = updatedMessages;
+    notifyListeners();
+  }
+
+  void applyMessageDeleted(int messageId) {
+    _messages = _messages.where((m) => m.id != messageId).toList();
+    notifyListeners();
+  }
+
+  void applyMessageEdited(int messageId, String newContent) {
+    final index = _messages.indexWhere((message) => message.id == messageId);
+    if (index == -1) return;
+
+    final current = _messages[index];
+    if (current.content == newContent) return;
+
+    final updatedMessages = List<MessageModel>.from(_messages);
+    updatedMessages[index] = current.copyWith(content: newContent);
     _messages = updatedMessages;
     notifyListeners();
   }
@@ -459,6 +494,35 @@ class ChatProvider extends ChangeNotifier {
     }
 
     _channel!.sink.add(jsonEncode(payload));
+  }
+
+  Future<bool> deleteMessage(int messageId) async {
+    try {
+      final response = await _httpClient.delete('/chat/messages/$messageId');
+      if (response.statusCode == 200) {
+        applyMessageDeleted(messageId);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Error deleting message: $e');
+    }
+    return false;
+  }
+
+  Future<bool> editMessage(int messageId, String newContent) async {
+    try {
+      final response = await _httpClient.patch(
+        '/chat/messages/$messageId',
+        data: {'content': newContent},
+      );
+      if (response.statusCode == 200) {
+        applyMessageEdited(messageId, newContent);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Error editing message: $e');
+    }
+    return false;
   }
 
   Future<String?> uploadVoiceMessage(String filePath) async {
