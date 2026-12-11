@@ -94,6 +94,57 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _cancelRecording() async {
+    String? path;
+    try {
+      path = await _audioRecorder.stop();
+    } catch (e) {
+      debugPrint('Error deteniendo grabación: $e');
+    }
+    if (mounted) setState(() => _isRecording = false);
+
+    if (path != null && path.isNotEmpty && File(path).existsSync()) {
+      File(path).deleteSync();
+    }
+  }
+
+  void _showCancelRecordingDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.cardColor(context),
+        title: Text(
+          'Cancelar grabación',
+          style: TextStyle(color: AppTheme.textColor(context)),
+        ),
+        content: Text(
+          '¿Estás seguro de que quieres cancelar la grabación? El audio no se enviará.',
+          style: TextStyle(color: AppTheme.textMutedColor(context)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'No',
+              style: TextStyle(color: AppTheme.textMutedColor(context)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _cancelRecording();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Sí, cancelar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _stopRecordingAndSend() async {
     String? path;
     try {
@@ -239,13 +290,22 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  CircleAvatar(
-                    backgroundColor: AppTheme.green,
-                    child: IconButton(
-                      icon: const Icon(Icons.send, color: Colors.black),
-                      onPressed: _sendMessage,
+                  if (!_isRecording)
+                    CircleAvatar(
+                      backgroundColor: AppTheme.green,
+                      child: IconButton(
+                        icon: const Icon(Icons.send, color: Colors.black),
+                        onPressed: _sendMessage,
+                      ),
+                    )
+                  else
+                    CircleAvatar(
+                      backgroundColor: AppTheme.red,
+                      child: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.white),
+                        onPressed: _showCancelRecordingDialog,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -325,6 +385,7 @@ class _ChatMessageListItem extends StatelessWidget {
         return ChatMessageBubble(
           message: message,
           isMe: message.senderId == currentUserId,
+          currentUserId: currentUserId,
         );
       },
     );

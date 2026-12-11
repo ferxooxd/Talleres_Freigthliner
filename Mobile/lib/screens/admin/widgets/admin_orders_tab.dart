@@ -700,6 +700,8 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
                         initialValue: reportText,
                         onChanged: (value) => reportText = value,
                         maxLines: 8,
+                        keyboardType: TextInputType.multiline,
+                        enableInteractiveSelection: true,
                         style: TextStyle(color: AppTheme.textColor(context)),
                         decoration: InputDecoration(
                           border: const OutlineInputBorder(),

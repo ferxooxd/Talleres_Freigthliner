@@ -631,3 +631,138 @@ def get_chat_history(
         _serialize_message_payload(msg)
         for msg in messages
     ]
+
+
+@router.delete("/messages/{message_id}")
+async def delete_message(
+    message_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Elimina un mensaje físicamente de la base de datos.
+    Solo el remitente puede eliminar sus propios mensajes.
+    """
+    message = db.query(Message).filter(Message.id == message_id).first()
+    if not message:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mensaje no encontrado")
+
+    if message.sender_id != current_user.id_usuario:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo el remitente puede eliminar este mensaje"
+        )
+
+    # Guardar datos para notificación antes de eliminar
+    receiver_id = message.receiver_id
+    content = message.content
+    message_type = message.message_type
+
+    # Eliminar el mensaje
+    db.delete(message)
+    db.commit()
+
+    # Notificar al otro usuario vía WebSocket
+    await manager.send_personal_json(
+        {
+            "type": "message_deleted",
+            "message_id": message_id,
+            "sender_id": current_user.id_usuario,
+            "receiver_id": receiver_id,
+        },
+        receiver_id
+    )
+
+    return {"message": "Mensaje eliminado exitosamente", "message_id": message_id}
+
+
+class EditMessageRequest(BaseModel):
+    content: str
+
+
+@router.patch("/messages/{message_id}")
+async def edit_message(
+    message_id: int,
+    request: EditMessageRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Edita un mensaje existente.
+    Solo el remitente puede editar sus propios mensajes.
+    Solo mensajes de texto pueden ser editados.
+    Límite: 5 minutos después de enviado.
+    """
+    message = db.query(Message).filter(Message.id == message_id).first()
+    if not message:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mensaje no encontrado")
+
+    if message.sender_id != current_user.id_usuario:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo el remitente puede editar este mensaje"
+        )
+
+    # Verificar que es un mensaje de texto (no audio)
+    if message.message_type != "text":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo mensajes de texto pueden ser editados"
+        )
+
+    # Verificar límite de 5 minutos
+    now = datetime.now(timezone.utc)
+    message_time = message.timestamp.replace(tzinfo=timezone.utc) if message.timestamp.tzinfo is None else message.timestamp
+    time_diff = (now - message_time).total_seconds()
+
+    if time_diff > 300:  # 5 minutos = 300 segundos
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya no se puede editar: pasaron más de 5 minutos"
+        )
+
+    # Validar contenido nuevo
+    new_content = request.content.strip()
+    if not new_content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El contenido no puede estar vacío"
+        )
+
+    if len(new_content) > 2000:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El mensaje no puede exceder 2000 caracteres"
+        )
+
+    # Actualizar mensaje
+    old_content = message.content
+    message.content = new_content
+    db.commit()
+    db.refresh(message)
+
+    # Notificar al otro usuario vía WebSocket
+    await manager.send_personal_json(
+        {
+            "type": "message_edited",
+            "message_id": message_id,
+            "sender_id": current_user.id_usuario,
+            "receiver_id": message.receiver_id,
+            "content": new_content,
+        },
+        message.receiver_id
+    )
+
+    # También notificar al remitente para actualizar su propio mensaje
+    await manager.send_personal_json(
+        {
+            "type": "message_edited",
+            "message_id": message_id,
+            "sender_id": current_user.id_usuario,
+            "receiver_id": message.receiver_id,
+            "content": new_content,
+        },
+        current_user.id_usuario
+    )
+
+    return _serialize_message_payload(message)
