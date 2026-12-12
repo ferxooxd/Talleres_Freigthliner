@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:web/web.dart' as web;
 
 class SecureStorage {
   static const _storage = FlutterSecureStorage();
@@ -11,7 +10,8 @@ class SecureStorage {
 
   static Future<void> saveToken(String token) async {
     if (kIsWeb) {
-      web.window.localStorage.setItem(_tokenKey, token);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
     } else {
       await _storage.write(key: _tokenKey, value: token);
     }
@@ -19,14 +19,16 @@ class SecureStorage {
 
   static Future<String?> getToken() async {
     if (kIsWeb) {
-      return web.window.localStorage.getItem(_tokenKey);
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
     }
     return await _storage.read(key: _tokenKey);
   }
 
   static Future<void> deleteToken() async {
     if (kIsWeb) {
-      web.window.localStorage.removeItem(_tokenKey);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
     } else {
       await _storage.delete(key: _tokenKey);
     }
@@ -35,7 +37,8 @@ class SecureStorage {
   static Future<String> getDeviceId() async {
     String? existingDeviceId;
     if (kIsWeb) {
-      existingDeviceId = web.window.localStorage.getItem(_deviceIdKey);
+      final prefs = await SharedPreferences.getInstance();
+      existingDeviceId = prefs.getString(_deviceIdKey);
     } else {
       existingDeviceId = await _storage.read(key: _deviceIdKey);
     }
@@ -46,7 +49,8 @@ class SecureStorage {
 
     final generatedDeviceId = 'device-${DateTime.now().microsecondsSinceEpoch}';
     if (kIsWeb) {
-      web.window.localStorage.setItem(_deviceIdKey, generatedDeviceId);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_deviceIdKey, generatedDeviceId);
     } else {
       await _storage.write(key: _deviceIdKey, value: generatedDeviceId);
     }
