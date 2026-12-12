@@ -127,8 +127,6 @@ h2{color:#283593;margin-top:30px}
 
 
 @app.get("/delete-account", response_class=HTMLResponse, tags=["Public"])
-@app.get("/data-deletion", response_class=HTMLResponse, tags=["Public"])
-@app.get("/account-deletion", response_class=HTMLResponse, tags=["Public"])
 def delete_account_page():
     return """<!DOCTYPE html>
 <html lang="es">
@@ -180,6 +178,29 @@ h2{color:#283593;margin-top:30px}
 
 <h2>5. Contacto</h2>
 <p>Si tiene dudas sobre el proceso de eliminación de datos, puede escribirnos a <strong>serviciostf123@gmail.com</strong>.</p>
+</body>
+</html>"""
+
+
+@app.get("/data-deletion", response_class=HTMLResponse, tags=["Public"])
+@app.get("/account-deletion", response_class=HTMLResponse, tags=["Public"])
+def data_deletion_page():
+    return """<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eliminación de Datos - TF Centro Automotriz</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:0 auto;padding:20px;line-height:1.6;color:#333}
+h1{color:#1a237e;border-bottom:2px solid #1a237e;padding-bottom:10px}
+h2{color:#283593;margin-top:30px}
+</style>
+</head>
+<body>
+<h1>Eliminación de Datos</h1>
+<p><strong>TF Centro Automotriz</strong></p>
+<p>Para solicitar la eliminación de sus datos personales, visite nuestra <a href="/delete-account">página de eliminación de cuenta</a> o contáctenos en serviciostf123@gmail.com.</p>
 </body>
 </html>"""
 
