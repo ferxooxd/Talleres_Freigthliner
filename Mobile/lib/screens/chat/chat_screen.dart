@@ -11,6 +11,9 @@ import '../../providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
 import 'widgets/chat_message_bubble.dart';
 
+// Deshabilitar grabación de audio en web
+bool get _isWeb => kIsWeb;
+
 class ChatScreen extends StatefulWidget {
   final dynamic contactId;
   final String contactName;
@@ -275,21 +278,23 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  CircleAvatar(
-                    backgroundColor: _isRecording
-                        ? AppTheme.red
-                        : AppTheme.cardColor(context),
-                    child: IconButton(
-                      icon: Icon(
-                        _isRecording ? Icons.stop_rounded : Icons.mic_none_rounded,
-                        color: _isRecording
-                            ? Colors.white
-                            : AppTheme.textMutedColor(context),
+                  if (!_isWeb) ...[
+                    CircleAvatar(
+                      backgroundColor: _isRecording
+                          ? AppTheme.red
+                          : AppTheme.cardColor(context),
+                      child: IconButton(
+                        icon: Icon(
+                          _isRecording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                          color: _isRecording
+                              ? Colors.white
+                              : AppTheme.textMutedColor(context),
+                        ),
+                        onPressed: _toggleRecording,
                       ),
-                      onPressed: _toggleRecording,
                     ),
-                  ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 8),
+                  ],
                   if (!_isRecording)
                     CircleAvatar(
                       backgroundColor: AppTheme.green,
@@ -298,7 +303,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         onPressed: _sendMessage,
                       ),
                     )
-                  else
+                  else if (!_isWeb)
                     CircleAvatar(
                       backgroundColor: AppTheme.red,
                       child: IconButton(
