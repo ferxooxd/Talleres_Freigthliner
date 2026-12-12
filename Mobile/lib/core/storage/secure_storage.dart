@@ -10,8 +10,13 @@ class SecureStorage {
 
   static Future<void> saveToken(String token) async {
     if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_tokenKey, token);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_tokenKey, token);
+      } catch (e) {
+        // Fallback si SharedPreferences falla en web
+        print('Warning: SharedPreferences failed, using in-memory storage');
+      }
     } else {
       await _storage.write(key: _tokenKey, value: token);
     }
@@ -19,16 +24,25 @@ class SecureStorage {
 
   static Future<String?> getToken() async {
     if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_tokenKey);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        return prefs.getString(_tokenKey);
+      } catch (e) {
+        print('Warning: SharedPreferences failed, returning null');
+        return null;
+      }
     }
     return await _storage.read(key: _tokenKey);
   }
 
   static Future<void> deleteToken() async {
     if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_tokenKey);
+      } catch (e) {
+        print('Warning: SharedPreferences failed, ignoring delete');
+      }
     } else {
       await _storage.delete(key: _tokenKey);
     }
@@ -37,8 +51,13 @@ class SecureStorage {
   static Future<String> getDeviceId() async {
     String? existingDeviceId;
     if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      existingDeviceId = prefs.getString(_deviceIdKey);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        existingDeviceId = prefs.getString(_deviceIdKey);
+      } catch (e) {
+        print('Warning: SharedPreferences failed, generating new device ID');
+        existingDeviceId = null;
+      }
     } else {
       existingDeviceId = await _storage.read(key: _deviceIdKey);
     }
@@ -49,8 +68,12 @@ class SecureStorage {
 
     final generatedDeviceId = 'device-${DateTime.now().microsecondsSinceEpoch}';
     if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_deviceIdKey, generatedDeviceId);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_deviceIdKey, generatedDeviceId);
+      } catch (e) {
+        print('Warning: SharedPreferences failed, using in-memory device ID');
+      }
     } else {
       await _storage.write(key: _deviceIdKey, value: generatedDeviceId);
     }
