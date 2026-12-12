@@ -11,19 +11,45 @@ import '../client/widgets/comentarios_cliente.dart';
 import '../client/widgets/vehiculo_cliente.dart';
 
 class ClientDashboardScreen extends StatefulWidget {
-  const ClientDashboardScreen({super.key});
+  final int? bookingId;
+  final int? orderId;
+
+  const ClientDashboardScreen({super.key, this.bookingId, this.orderId});
 
   @override
   State<ClientDashboardScreen> createState() => _ClientDashboardScreenState();
 }
 
 class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
-  int _currentIndex = 1;
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    // Deep-link desde notificación: ir directo a Agendamiento
+    _currentIndex =
+        (widget.bookingId != null || widget.orderId != null) ? 0 : 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant ClientDashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.bookingId != oldWidget.bookingId ||
+        widget.orderId != oldWidget.orderId) {
+      setState(() {
+        _currentIndex =
+            (widget.bookingId != null || widget.orderId != null) ? 0 : _currentIndex;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const ScheduleTab(),
+      ScheduleTab(
+        focusBookingId: widget.bookingId,
+        focusOrderId: widget.orderId,
+      ),
       const VehiclesTab(),
       const CommentsTab(),
     ];

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/app_notification_model.dart';
 import '../../providers/notification_provider.dart';
+import '../../services/notification_navigation_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -80,13 +81,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _onTapNotification(AppNotificationModel n) {
     context.read<NotificationProvider>().markAsRead(n.id);
 
+    // Deep-link: citas, órdenes, reportes y chat navegan al recurso exacto
     final data = n.data;
-    if (n.type == 'new_message' && data != null) {
-      final contactId = data['contact_id'];
+    if (data != null) {
+      final handled = NotificationNavigationService(
+        GoRouterNotificationNavigator(GoRouter.of(context)),
+      ).handleData({...data, 'type': n.type});
+      if (handled) return;
+    }
+
+    if (n.type == 'new_message') {
       context.push(
         '/chat',
         extra: {
-          'contactId': contactId ?? 'admin',
+          'contactId': data?['contact_id'] ?? 'admin',
           'contactName': 'Chat',
         },
       );
