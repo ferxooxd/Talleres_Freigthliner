@@ -9,7 +9,7 @@ class ApiClient {
   // Para pruebas locales: flutter run --dart-define=API_URL=http://<IP-PC>:8000/api/v1
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://api.tfcentroautomotriz.com/api/v1',
+    defaultValue: 'https://tfcentroautomotriz.com/api/v1',
   );
 
   late final Dio dio;
