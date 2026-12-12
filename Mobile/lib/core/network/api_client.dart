@@ -39,3 +39,13 @@ class ApiClient {
 
 // Instancia global
 final apiClient = ApiClient().dio;
+
+/// Extrae el mensaje 'detail' de una respuesta de error de forma segura.
+/// Devuelve [fallback] si no hay respuesta, no es JSON o no tiene 'detail'.
+String extractErrorDetail(DioException e, String fallback) {
+  final data = e.response?.data;
+  if (data is Map<String, dynamic> && data['detail'] != null) {
+    return data['detail'].toString();
+  }
+  return fallback;
+}

@@ -1,15 +1,20 @@
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models.UserEntity import User
 
 
+def normalize_email(correo: str) -> str:
+    return correo.strip().lower()
+
+
 def get_user_by_email(db: Session, correo: str) -> User | None:
-    return db.query(User).filter(User.correo == correo).first()
+    return db.query(User).filter(func.lower(User.correo) == normalize_email(correo)).first()
 
 
 from sqlalchemy import or_
 
 def get_user_by_unique_fields(db: Session, correo: str, telefono: str | None, cedula: str | None = None) -> User | None:
-    filters = [User.correo == correo]
+    filters = [func.lower(User.correo) == normalize_email(correo)]
     if telefono:
         filters.append(User.telefono == telefono)
     if cedula is not None:
