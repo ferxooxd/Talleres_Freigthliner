@@ -70,11 +70,15 @@ GoRouter createAppRouter(AuthProvider authProvider) {
       ),
       GoRoute(
         path: '/client/bookings/:bookingId',
-        builder: (context, state) => const ClientDashboardScreen(),
+        builder: (context, state) => ClientDashboardScreen(
+          bookingId: int.tryParse(state.pathParameters['bookingId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: '/client/orders/:orderId',
-        builder: (context, state) => const ClientDashboardScreen(),
+        builder: (context, state) => ClientDashboardScreen(
+          orderId: int.tryParse(state.pathParameters['orderId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: '/mechanic/dashboard',

@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import '../storage/secure_storage.dart';
 
+/// Callback global invocado cuando el servidor responde 401 (sesión inválida
+/// o expirada). AuthProvider lo registra para cerrar sesión y redirigir a login.
+void Function()? onSessionExpired;
+
 class ApiClient {
   // Para pruebas locales: flutter run --dart-define=API_URL=http://<IP-PC>:8000/api/v1
   static const String baseUrl = String.fromEnvironment(
@@ -29,7 +33,19 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) {
-          // Manejo global de errores (opcional)
+          final statusCode = e.response?.statusCode;
+          final path = e.requestOptions.path;
+          const publicAuthPaths = [
+            '/auth/login',
+            '/auth/register',
+            '/auth/forgot-password',
+            '/auth/reset-password',
+            '/auth/verify-email',
+          ];
+          final isPublicAuth = publicAuthPaths.any((p) => path.contains(p));
+          if (statusCode == 401 && !isPublicAuth && onSessionExpired != null) {
+            onSessionExpired!();
+          }
           return handler.next(e);
         },
       ),

@@ -14,7 +14,10 @@ import 'booking_registration_dialog.dart';
 import 'booking_reschedule_dialog.dart';
 
 class ScheduleTab extends StatefulWidget {
-  const ScheduleTab({super.key});
+  final int? focusBookingId;
+  final int? focusOrderId;
+
+  const ScheduleTab({super.key, this.focusBookingId, this.focusOrderId});
 
   @override
   State<ScheduleTab> createState() => _ScheduleTabState();
@@ -64,9 +67,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
               const SizedBox(height: 20),
               const _ScheduleHeroCard(),
               const SizedBox(height: 20),
-              const _MyBookingsList(),
+              _MyBookingsList(focusId: widget.focusBookingId),
               const SizedBox(height: 20),
-              const _ActiveOrdersList(),
+              _ActiveOrdersList(focusId: widget.focusOrderId),
               const SizedBox(height: 20),
               const _ServicePickerCard(),
             ],
@@ -155,7 +158,8 @@ class _ScheduleHeroCard extends StatelessWidget {
 // ─── MIS CITAS PROGRAMADAS ───────────────────────────────────────────────────
 
 class _MyBookingsList extends StatelessWidget {
-  const _MyBookingsList();
+  final int? focusId;
+  const _MyBookingsList({this.focusId});
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +222,12 @@ class _MyBookingsList extends StatelessWidget {
                 title: 'Mis Citas Programadas',
               ),
               const SizedBox(height: 18),
-              ...bookings.map((booking) => _BookingTile(booking: booking)),
+              ...bookings.map(
+                (booking) => _BookingTile(
+                  booking: booking,
+                  isFocused: focusId != null && booking.idAgendamiento == focusId,
+                ),
+              ),
             ],
           ),
         );
@@ -229,7 +238,8 @@ class _MyBookingsList extends StatelessWidget {
 
 class _BookingTile extends StatelessWidget {
   final BookingModel booking;
-  const _BookingTile({required this.booking});
+  final bool isFocused;
+  const _BookingTile({required this.booking, this.isFocused = false});
 
   Color _statusColor(String status) {
     switch (status) {
@@ -438,7 +448,10 @@ class _BookingTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.inputColor(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor(context)),
+        border: Border.all(
+          color: isFocused ? AppTheme.green : AppTheme.borderColor(context),
+          width: isFocused ? 2 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,7 +621,8 @@ class _BookingTile extends StatelessWidget {
 // ─── VEHÍCULOS EN TALLER ─────────────────────────────────────────────────────
 
 class _ActiveOrdersList extends StatelessWidget {
-  const _ActiveOrdersList();
+  final int? focusId;
+  const _ActiveOrdersList({this.focusId});
 
   Color _orderStatusColor(String status, BuildContext context) {
     switch (status) {
@@ -677,6 +691,7 @@ class _ActiveOrdersList extends StatelessWidget {
                   order: order,
                   statusColor: _orderStatusColor(order.estadoOrden, context),
                   statusLabel: _orderStatusLabel(order.estadoOrden),
+                  isFocused: focusId != null && order.idOrden == focusId,
                 ),
               ),
             ],
@@ -691,11 +706,13 @@ class _ActiveOrderTile extends StatelessWidget {
   final ServiceOrderModel order;
   final Color statusColor;
   final String statusLabel;
+  final bool isFocused;
 
   const _ActiveOrderTile({
     required this.order,
     required this.statusColor,
     required this.statusLabel,
+    this.isFocused = false,
   });
 
   @override
@@ -706,7 +723,10 @@ class _ActiveOrderTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.inputColor(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: isFocused ? AppTheme.green : statusColor.withValues(alpha: 0.35),
+          width: isFocused ? 2 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

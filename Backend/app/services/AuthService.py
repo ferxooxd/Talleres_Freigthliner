@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks
 
 from app.core.security import verify_password, create_access_token, hash_password
 from app.db.session import SessionLocal
@@ -22,7 +22,6 @@ from app.services.EmailService import send_password_recovery_email
 PASSWORD_RECOVERY_GENERIC_MESSAGE = (
     "Si el correo está registrado, se ha enviado un código de recuperación."
 )
-PASSWORD_RECOVERY_EMAIL_NOT_FOUND_MESSAGE = "El correo no existe"
 
 
 def authenticate_user(db: Session, correo: str, password: str) -> User | None:
@@ -51,6 +50,10 @@ def login_user(db: Session, data: LoginRequest):
             "Cuenta no activa. Revisa tu correo electrónico y haz clic en el enlace de activación que te enviamos."
         )
 
+    # Sesión única: cada login invalida las sesiones anteriores
+    user.session_version = (user.session_version or 0) + 1
+    db.commit()
+
     access_token = create_access_token(
         subject=user.id_usuario,
         extra_data={
@@ -60,6 +63,7 @@ def login_user(db: Session, data: LoginRequest):
             "correo": user.correo,
             "telefono": user.telefono,
             "cedula": user.cedula,
+            "sv": user.session_version,
         },
     )
 
@@ -82,16 +86,12 @@ def request_password_recovery(
         .scalar()
     )
 
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=PASSWORD_RECOVERY_EMAIL_NOT_FOUND_MESSAGE,
-        )
-
-    if background_tasks is not None:
-        background_tasks.add_task(_complete_password_recovery, user_id)
-    else:
-        _complete_password_recovery(user_id)
+    # Anti-enumeración: siempre responder lo mismo exista o no el correo
+    if user_id is not None:
+        if background_tasks is not None:
+            background_tasks.add_task(_complete_password_recovery, user_id)
+        else:
+            _complete_password_recovery(user_id)
 
     return {"message": PASSWORD_RECOVERY_GENERIC_MESSAGE}
 
@@ -103,8 +103,10 @@ def _complete_password_recovery(user_id: int):
         if not user:
             return
 
-        pin = ''.join(random.choices(string.digits, k=6))
-        user.verification_token = pin
+        pin = f"{secrets.randbelow(1_000_000):06d}"
+        user.password_reset_code = pin
+        user.reset_code_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+        user.reset_code_attempts = 0
         db.commit()
 
         try:
@@ -215,6 +217,7 @@ def update_profile(db: Session, user: User, data: UpdateProfileRequest):
             "correo": user.correo,
             "telefono": user.telefono,
             "cedula": user.cedula,
+            "sv": user.session_version,
         }
     )
 

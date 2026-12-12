@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.db.session import get_db
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, require_roles, ensure_owner_or_staff
+from app.core.Enum import UserRole
 from app.models.UserEntity import User
 from app.schemas.BookingSchema import BookingCreate, BookingResponse, BookingUpdate
 from app.services.BookingService import BookingService
@@ -17,11 +18,15 @@ def register_booking(
     booking: BookingCreate,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Endpoint para crear una nueva cita/agendamiento mecánico.
     Valida primero que el vehículo exista antes de agendar.
     """
+    # Los clientes solo pueden agendar para sí mismos
+    if current_user.rol == UserRole.client:
+        booking.id_usuario = current_user.id_usuario
     # Validamos si el vehículo existe cruzando con el servicio de tu compañero
     from app.services.VehicleService import VehicleService
     # Como no tenemos buscar por id directo, podemos intentar por su ID usando query rápido
@@ -43,17 +48,29 @@ def register_booking(
 
 
 @router.get("/", response_model=List[BookingResponse])
-def list_bookings(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def list_bookings(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.admin.value, UserRole.secretary.value)
+    ),
+):
     """
     Endpoint para listar todos los agendamientos del sistema.
     """
     return BookingService.get_all_bookings(db=db, skip=skip, limit=limit)
 
 @router.get("/user/{id_usuario}", response_model=List[BookingResponse])
-def list_bookings_by_user(id_usuario: int, db: Session = Depends(get_db)):
+def list_bookings_by_user(
+    id_usuario: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Endpoint para listar agendamientos activos de un usuario específico.
     """
+    ensure_owner_or_staff(current_user, id_usuario)
     return BookingService.get_bookings_by_user(db=db, id_usuario=id_usuario)
 
 @router.put("/{id_agendamiento}", response_model=BookingResponse)
@@ -76,8 +93,16 @@ def update_booking(
     )
 
 @router.delete("/{id_agendamiento}")
-def cancel_booking(id_agendamiento: int, db: Session = Depends(get_db)):
+def cancel_booking(
+    id_agendamiento: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Endpoint para cancelar una cita (sujeto a regla de 3 horas).
     """
-    return BookingService.cancel_booking(db=db, id_agendamiento=id_agendamiento)
+    return BookingService.cancel_booking(
+        db=db,
+        id_agendamiento=id_agendamiento,
+        current_user=current_user,
+    )

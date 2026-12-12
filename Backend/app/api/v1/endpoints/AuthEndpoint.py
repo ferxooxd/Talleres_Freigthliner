@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +23,7 @@ from app.services.AuthService import (
     request_password_recovery,
     update_profile,
 )
+from app.core.rate_limit import hit, rate_limit
 
 
 router = APIRouter()
@@ -76,23 +77,58 @@ class ResetPasswordRequest(BaseModel):
 def forgot_password(
     data: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
+    request: Request,
     db: Session = Depends(get_db),
+    _ip_limit: None = Depends(rate_limit(5, 3600, key_prefix="fp_ip:")),
 ):
+    # Cooldown por correo: máximo 1 solicitud cada 60 segundos
+    hit(f"fp_email:{data.correo.strip().lower()}", 1, 60)
     return request_password_recovery(db, data.correo, background_tasks)
 
 
 @router.post("/reset-password")
-def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+def reset_password(
+    data: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+    _ip_limit: None = Depends(rate_limit(10, 3600, key_prefix="rp_ip:")),
+):
     from app.core.security import hash_password
     from sqlalchemy import func
+    from datetime import datetime, timezone
 
     normalized_email = data.correo.strip().lower()
+    codigo = data.codigo.strip()
     user = db.query(User).filter(func.lower(User.correo) == normalized_email).first()
-    if not user or user.verification_token != data.codigo:
-        raise HTTPException(status_code=400, detail="Código inválido o expirado.")
+
+    invalid = HTTPException(status_code=400, detail="Código inválido o expirado.")
+
+    if not user or not user.password_reset_code:
+        raise invalid
+
+    if user.reset_code_attempts >= 5:
+        user.password_reset_code = None
+        user.reset_code_expires_at = None
+        user.reset_code_attempts = 0
+        db.commit()
+        raise HTTPException(status_code=429, detail="Demasiados intentos. Solicita un nuevo código.")
+
+    expires_at = user.reset_code_expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if (
+        user.password_reset_code != codigo
+        or expires_at is None
+        or datetime.now(timezone.utc) > expires_at
+    ):
+        user.reset_code_attempts = (user.reset_code_attempts or 0) + 1
+        db.commit()
+        raise invalid
 
     user.password_hash = hash_password(data.nueva_password)
-    user.verification_token = None
+    user.password_reset_code = None
+    user.reset_code_expires_at = None
+    user.reset_code_attempts = 0
     db.commit()
     return {"message": "Contraseña actualizada exitosamente."}
 

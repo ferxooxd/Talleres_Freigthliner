@@ -225,11 +225,22 @@ class BookingService:
         return db_booking
 
     @staticmethod
-    def cancel_booking(db: Session, id_agendamiento: int):
+    def cancel_booking(db: Session, id_agendamiento: int, current_user=None):
         """Cancela una cita validando la regla de las 3 horas"""
         db_booking = db.query(Booking).filter(Booking.id_agendamiento == id_agendamiento).first()
         if not db_booking:
             raise HTTPException(status_code=404, detail="Cita no encontrada")
+
+        if current_user is not None:
+            can_manage_any_booking = current_user.rol in {
+                UserRole.admin,
+                UserRole.secretary,
+            }
+            if not can_manage_any_booking and db_booking.id_usuario != current_user.id_usuario:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="No puedes cancelar una cita de otro usuario.",
+                )
 
         # Regla de las 3 horas
         fecha_hora_cita = datetime.combine(db_booking.fecha_cita, db_booking.hora_cita)

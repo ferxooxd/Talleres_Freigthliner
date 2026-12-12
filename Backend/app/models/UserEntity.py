@@ -25,3 +25,7 @@ class User(Base):
     especialidad = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     verification_token = Column(String(255), nullable=True, index=True)
+    session_version = Column(Integer, default=0, nullable=False)
+    password_reset_code = Column(String(10), nullable=True)
+    reset_code_expires_at = Column(DateTime(timezone=True), nullable=True)
+    reset_code_attempts = Column(Integer, default=0, nullable=False)
