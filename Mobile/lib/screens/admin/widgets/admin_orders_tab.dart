@@ -159,25 +159,31 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
                     ),
                   ),
                 ),
-                Row(
-                  children: [
-                    Text(
-                      '${order.fechaIngreso} ${order.horaIngreso}',
-                      style: GoogleFonts.dmSans(
-                        color: AppTheme.textMutedColor(context),
-                        fontSize: 12,
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${order.fechaIngreso} ${order.horaIngreso}',
+                          style: GoogleFonts.dmSans(
+                            color: AppTheme.textMutedColor(context),
+                            fontSize: 12,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.visibility_outlined, size: 20),
-                      onPressed: () => _showOrderPreview(context, order),
-                      color: AppTheme.textMutedColor(context),
-                      tooltip: 'Ver detalles',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.visibility_outlined, size: 20),
+                        onPressed: () => _showOrderPreview(context, order),
+                        color: AppTheme.textMutedColor(context),
+                        tooltip: 'Ver detalles',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
