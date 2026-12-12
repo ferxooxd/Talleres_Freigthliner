@@ -12,6 +12,10 @@ import '../core/storage/secure_storage.dart';
 import '../repositories/push_token_repository.dart';
 import 'notification_navigation_service.dart';
 
+// Deshabilitar Firebase en web
+bool get _isWeb => kIsWeb;
+bool get _firebaseEnabled => !_isWeb;
+
 enum PushPermissionState { granted, denied, permanentlyDenied }
 
 class PushRemoteMessage {
@@ -308,6 +312,10 @@ class PushNotificationService {
   bool _initialized = false;
 
   static Future<bool> initializeFirebase() async {
+    if (kIsWeb) {
+      debugPrint('INFO: FCM: Firebase deshabilitado en web');
+      return false;
+    }
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SecureStorage {
   static const _storage = FlutterSecureStorage();
@@ -7,37 +9,66 @@ class SecureStorage {
   static const _lastFcmTokenKey = 'last_fcm_token';
 
   static Future<void> saveToken(String token) async {
-    await _storage.write(key: _tokenKey, value: token);
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
+    } else {
+      await _storage.write(key: _tokenKey, value: token);
+    }
   }
 
   static Future<String?> getToken() async {
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
+    }
     return await _storage.read(key: _tokenKey);
   }
 
   static Future<void> deleteToken() async {
-    await _storage.delete(key: _tokenKey);
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+    } else {
+      await _storage.delete(key: _tokenKey);
+    }
   }
 
   static Future<String> getDeviceId() async {
-    final existingDeviceId = await _storage.read(key: _deviceIdKey);
+    String? existingDeviceId;
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      existingDeviceId = prefs.getString(_deviceIdKey);
+    } else {
+      existingDeviceId = await _storage.read(key: _deviceIdKey);
+    }
+
     if (existingDeviceId != null && existingDeviceId.isNotEmpty) {
       return existingDeviceId;
     }
 
     final generatedDeviceId = 'device-${DateTime.now().microsecondsSinceEpoch}';
-    await _storage.write(key: _deviceIdKey, value: generatedDeviceId);
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_deviceIdKey, generatedDeviceId);
+    } else {
+      await _storage.write(key: _deviceIdKey, value: generatedDeviceId);
+    }
     return generatedDeviceId;
   }
 
   static Future<String?> getLastFcmToken() async {
+    if (kIsWeb) return null;
     return await _storage.read(key: _lastFcmTokenKey);
   }
 
   static Future<void> saveLastFcmToken(String token) async {
+    if (kIsWeb) return;
     await _storage.write(key: _lastFcmTokenKey, value: token);
   }
 
   static Future<void> deleteLastFcmToken() async {
+    if (kIsWeb) return;
     await _storage.delete(key: _lastFcmTokenKey);
   }
 }
