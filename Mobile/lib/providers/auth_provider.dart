@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
+import '../core/network/api_client.dart';
 import '../core/storage/secure_storage.dart';
 import '../models/user_role.dart';
 import '../services/push_notification_service.dart';
@@ -24,6 +25,7 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider({PushNotificationService? pushService})
     : _pushNotificationService = pushService ?? pushNotificationService {
+    onSessionExpired = _handleSessionExpired;
     _loadSession();
   }
 
@@ -202,6 +204,30 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return false;
     }
+  }
+
+  /// Cierra la sesión local cuando el servidor responde 401
+  /// (ej. el usuario inició sesión en otro dispositivo).
+  Future<void> _handleSessionExpired() async {
+    if (_token == null) return;
+    await SecureStorage.deleteToken();
+    _token = null;
+    _role = null;
+    _userId = null;
+    _userName = null;
+    _userLastName = null;
+    _correo = null;
+    _telefono = null;
+    _cedula = null;
+    _errorMessage =
+        'Tu sesión se cerró porque iniciaste sesión en otro dispositivo.';
+    notifyListeners();
+    // Limpieza best-effort del token de push (el servidor ya rechazó la sesión)
+    unawaited(() async {
+      try {
+        await _pushNotificationService.removeTokenOnLogout();
+      } catch (_) {}
+    }());
   }
 
   void _setLoading(bool value) {

@@ -14,7 +14,8 @@ from app.schemas.InvitationSchema import (
     InvitationRedeemResponse,
 )
 from app.services.VehicleService import VehicleService
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, require_roles
+from app.core.Enum import UserRole
 from app.models.UserEntity import User
 
 # Corrige esto al principio del archivo:
@@ -105,8 +106,16 @@ def my_vehicles(
     return VehicleService.get_my_vehicles(db=db, user_id=current_user.id_usuario)
 
 
+STAFF_ROLES = (UserRole.admin.value, UserRole.secretary.value, UserRole.mechanic.value)
+
+
 @router.get("/", response_model=List[VehicleResponse])
-def list_vehicles(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def list_vehicles(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(*STAFF_ROLES)),
+):
     """
     Endpoint para listar todos los vehiculos registrados en el sistema.
     """
@@ -114,7 +123,11 @@ def list_vehicles(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
 
 
 @router.get("/{placa}", response_model=VehicleResponse)
-def get_vehicle(placa: str, db: Session = Depends(get_db)):
+def get_vehicle(
+    placa: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(*STAFF_ROLES)),
+):
     """
     Endpoint para buscar un vehiculo especifico usando su placa.
     """

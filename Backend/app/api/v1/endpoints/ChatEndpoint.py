@@ -317,6 +317,17 @@ async def websocket_endpoint(
         await websocket.close(code=1008, reason="Invalid user ID in token")
         return
 
+    # Sesión única: verificar que el token siga vigente en el servidor
+    db = SessionLocal()
+    try:
+        ws_user = db.query(User).filter(User.id_usuario == sender_id).first()
+        token_sv = payload.get("sv")
+        if not ws_user or token_sv is None or int(token_sv) != (ws_user.session_version or 0):
+            await websocket.close(code=1008, reason="Session expired")
+            return
+    finally:
+        db.close()
+
     await manager.connect(websocket, sender_id, device_id=device_id)
 
     try:
