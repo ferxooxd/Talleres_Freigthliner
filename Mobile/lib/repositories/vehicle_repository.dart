@@ -12,9 +12,7 @@ class VehicleRepository {
       }
       return [];
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['detail'] ?? 'Error al obtener los vehiculos',
-      );
+      throw Exception(extractErrorDetail(e, 'Error al obtener los vehiculos'));
     } catch (e) {
       throw Exception('Error inesperado al obtener los vehiculos');
     }
@@ -42,9 +40,7 @@ class VehicleRepository {
       }
       throw Exception('Error al registrar el vehiculo');
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['detail'] ?? 'Error de conexion con el servidor',
-      );
+      throw Exception(extractErrorDetail(e, 'Error de conexion con el servidor'));
     } catch (e) {
       throw Exception('Error inesperado al registrar el vehiculo');
     }
@@ -58,9 +54,7 @@ class VehicleRepository {
       }
       throw Exception('Error al generar la invitacion');
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['detail'] ?? 'Error al conectar con el servidor',
-      );
+      throw Exception(extractErrorDetail(e, 'Error al conectar con el servidor'));
     } catch (e) {
       throw Exception('Error inesperado al generar la invitacion');
     }
@@ -77,9 +71,7 @@ class VehicleRepository {
       }
       throw Exception('Error al canjear la invitacion');
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['detail'] ?? 'Error al conectar con el servidor',
-      );
+      throw Exception(extractErrorDetail(e, 'Error al conectar con el servidor'));
     } catch (e) {
       throw Exception('Error inesperado al canjear la invitacion');
     }
@@ -89,9 +81,7 @@ class VehicleRepository {
     try {
       await apiClient.delete('/vehicles/$placa/driver');
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['detail'] ?? 'Error al eliminar el conductor',
-      );
+      throw Exception(extractErrorDetail(e, 'Error al eliminar el conductor'));
     } catch (e) {
       throw Exception('Error inesperado al eliminar el conductor');
     }

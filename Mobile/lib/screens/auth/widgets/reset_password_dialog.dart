@@ -100,7 +100,7 @@ class _ResetPasswordDialogState extends State<ResetPasswordDialog> {
                   controller: _codeController,
                   hintText: 'Ej: 123456',
                   keyboardType: TextInputType.number,
-                  validator: (val) => val == null || val.length != 6 ? 'El código debe tener 6 dígitos' : null,
+                  validator: (val) => val == null || val.trim().length != 6 ? 'El código debe tener 6 dígitos' : null,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(

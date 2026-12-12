@@ -55,14 +55,8 @@ app.include_router(api_router, prefix="/api/v1")
 os.makedirs("uploads", exist_ok=True)
 app.mount("/static/uploads", StaticFiles(directory="uploads"), name="uploads")
 
-# Servir Flutter Web desde la raíz
-web_dir = "static/web"
-os.makedirs(web_dir, exist_ok=True)
-app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
-
-
-@app.get("/", tags=["Health"])
-def root():
+@app.get("/health", tags=["Health"])
+def health():
     return {
         "status": "online",
         "message": "API Taller Automotriz funcionando correctamente. Visita /docs para la documentación.",
@@ -188,5 +182,11 @@ h2{color:#283593;margin-top:30px}
 <p>Si tiene dudas sobre el proceso de eliminación de datos, puede escribirnos a <strong>serviciostf123@gmail.com</strong>.</p>
 </body>
 </html>"""
+
+
+# Servir Flutter Web desde la raíz (al final para no ocultar /privacy, /delete-account, etc.)
+web_dir = "static/web"
+os.makedirs(web_dir, exist_ok=True)
+app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
 
 

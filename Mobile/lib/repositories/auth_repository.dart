@@ -13,7 +13,7 @@ class AuthRepository {
       return AuthResponse.fromJson(response.data);
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error de conexión');
+        throw Exception(extractErrorDetail(e, 'Error de conexión'));
       }
       throw Exception('Error inesperado');
     }
@@ -59,7 +59,7 @@ class AuthRepository {
       return true;
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al cambiar contraseña');
+        throw Exception(extractErrorDetail(e, 'Error al cambiar contraseña'));
       }
       throw Exception('Error inesperado');
     }
@@ -81,7 +81,7 @@ class AuthRepository {
       return AuthResponse.fromJson(response.data);
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al actualizar perfil');
+        throw Exception(extractErrorDetail(e, 'Error al actualizar perfil'));
       }
       throw Exception('Error inesperado');
     }
@@ -92,7 +92,7 @@ class AuthRepository {
       await apiClient.post('/auth/forgot-password', data: {'correo': correo});
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al solicitar recuperación');
+        throw Exception(extractErrorDetail(e, 'Error al solicitar recuperación'));
       }
       throw Exception('Error inesperado');
     }
@@ -111,7 +111,7 @@ class AuthRepository {
       });
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al restablecer contraseña');
+        throw Exception(extractErrorDetail(e, 'Error al restablecer contraseña'));
       }
       throw Exception('Error inesperado');
     }

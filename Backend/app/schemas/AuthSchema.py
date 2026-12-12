@@ -8,7 +8,7 @@ class ClientRegister(BaseModel):
     telefono: str = Field(min_length=7, max_length=15)
     cedula: str
     correo: EmailStr
-    password: str
+    password: str = Field(min_length=6, max_length=128)
 
 
 class UpdateProfileRequest(BaseModel):
@@ -29,4 +29,4 @@ class TokenResponse(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
-    new_password: str
+    new_password: str = Field(min_length=6, max_length=128)

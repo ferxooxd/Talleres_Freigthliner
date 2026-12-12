@@ -46,9 +46,7 @@ class BookingRepository {
       return BookingModel.fromJson(response.data);
     } catch (e) {
       if (e is DioException) {
-        throw Exception(
-          e.response?.data['detail'] ?? 'Error al crear la cita',
-        );
+        throw Exception(extractErrorDetail(e, 'Error al crear la cita'));
       }
       throw Exception('Error inesperado');
     }
@@ -85,7 +83,7 @@ class BookingRepository {
       return BookingModel.fromJson(response.data);
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al reprogramar la cita');
+        throw Exception(extractErrorDetail(e, 'Error al reprogramar la cita'));
       }
       throw Exception('Error inesperado');
     }
@@ -96,7 +94,7 @@ class BookingRepository {
       await apiClient.delete('/bookings/$idAgendamiento');
     } catch (e) {
       if (e is DioException) {
-        throw Exception(e.response?.data['detail'] ?? 'Error al cancelar la cita');
+        throw Exception(extractErrorDetail(e, 'Error al cancelar la cita'));
       }
       throw Exception('Error inesperado');
     }

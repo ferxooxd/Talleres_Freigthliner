@@ -1,8 +1,8 @@
-import random
-import string
+import secrets
 import uuid
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from fastapi import BackgroundTasks, HTTPException, status
 
 from app.core.security import verify_password, create_access_token, hash_password
@@ -75,10 +75,10 @@ def request_password_recovery(
     background_tasks: BackgroundTasks | None = None,
 ):
     """Solicita recuperacion y valida que el correo exista."""
-    normalized_email = correo.strip()
+    normalized_email = correo.strip().lower()
     user_id = (
         db.query(User.id_usuario)
-        .filter(User.correo == normalized_email)
+        .filter(func.lower(User.correo) == normalized_email)
         .scalar()
     )
 
@@ -119,10 +119,12 @@ def register_client(db: Session, data: ClientRegister):
     """Registra un nuevo cliente como inactivo y envia correo de verificacion.
     Si encuentra cuentas inactivas con los mismos datos, las elimina para permitir el registro."""
     
+    normalized_email = data.correo.strip().lower()
+
     # Buscar todos los usuarios que choquen con correo, telefono o cedula
     existing_users = db.query(User).filter(
         or_(
-            User.correo == data.correo,
+            func.lower(User.correo) == normalized_email,
             User.telefono == data.telefono,
             User.cedula == data.cedula
         )
@@ -131,7 +133,7 @@ def register_client(db: Session, data: ClientRegister):
     for u in existing_users:
         if u.is_active:
             # Si el usuario activo choca, rechazamos el registro
-            if u.correo == data.correo:
+            if u.correo.lower() == normalized_email:
                 raise UserAlreadyExistsError("El correo ya está registrado y activo")
             if u.telefono == data.telefono:
                 raise UserAlreadyExistsError("El teléfono ya está registrado y activo")
@@ -157,7 +159,7 @@ def register_client(db: Session, data: ClientRegister):
         apellido=data.apellido,
         telefono=data.telefono,
         cedula=data.cedula,
-        correo=data.correo,
+        correo=normalized_email,
         password_hash=hash_password(data.password),
         rol=assigned_role,
         is_active=assigned_active,
@@ -169,7 +171,7 @@ def register_client(db: Session, data: ClientRegister):
     # Enviar correo de verificacion (no bloqueante si falla)
     try:
         from app.services.EmailService import send_verification_email
-        send_verification_email(data.correo, data.nombre, token)
+        send_verification_email(normalized_email, data.nombre, token)
     except Exception as e:
         print(f"[AuthService] No se pudo enviar el correo de verificacion: {e}")
 

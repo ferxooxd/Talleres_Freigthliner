@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -69,7 +69,7 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     correo: str
     codigo: str
-    nueva_password: str
+    nueva_password: str = Field(min_length=6, max_length=128)
 
 
 @router.post("/forgot-password")
@@ -84,8 +84,10 @@ def forgot_password(
 @router.post("/reset-password")
 def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
     from app.core.security import hash_password
+    from sqlalchemy import func
 
-    user = db.query(User).filter(User.correo == data.correo).first()
+    normalized_email = data.correo.strip().lower()
+    user = db.query(User).filter(func.lower(User.correo) == normalized_email).first()
     if not user or user.verification_token != data.codigo:
         raise HTTPException(status_code=400, detail="Código inválido o expirado.")
 
