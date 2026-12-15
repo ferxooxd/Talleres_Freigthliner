@@ -60,7 +60,7 @@ def get_admin_stats(
 @router.get("/bookings", response_model=List[BookingResponse])
 def get_all_bookings(
     db: Session = Depends(get_db),
-    current_user = Depends(require_roles(UserRole.admin.value))
+    current_user = Depends(require_roles(UserRole.admin.value, UserRole.secretary.value))
 ):
     return AdminService.get_all_bookings(db)
 
@@ -140,7 +140,7 @@ def assign_mechanic(
     data: AssignMechanicRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    current_user = Depends(require_roles(UserRole.admin.value))
+    current_user = Depends(require_roles(UserRole.admin.value, UserRole.secretary.value))
 ):
     try:
         return AdminService.assign_mechanic_to_order(
@@ -155,7 +155,7 @@ def assign_mechanic(
 @router.get("/mechanics", response_model=List[UserResponse])
 def get_mechanics(
     db: Session = Depends(get_db),
-    current_user = Depends(require_roles(UserRole.admin.value))
+    current_user = Depends(require_roles(UserRole.admin.value, UserRole.secretary.value))
 ):
     """Lista los mecanicos (tecnicos) registrados."""
     return AdminService.get_mechanics(db)
