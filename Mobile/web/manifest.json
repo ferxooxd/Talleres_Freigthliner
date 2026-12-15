@@ -1,11 +1,11 @@
 {
-    "name": "mobile",
-    "short_name": "mobile",
+    "name": "TF Centro Automotriz",
+    "short_name": "TF Centro",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#000000",
+    "theme_color": "#22c55e",
+    "description": "Sistema de gestión para talleres automotrices. Agenda citas, sigue el estado de tus órdenes de servicio, chatea con el mecánico y recibe notificaciones.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
