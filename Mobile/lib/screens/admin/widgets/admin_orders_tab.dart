@@ -25,7 +25,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AdminProvider>().fetchServiceOrders();
-      context.read<AdminProvider>().fetchUsers(); // To load mechanics
+      context.read<AdminProvider>().fetchMechanics();
     });
   }
 
@@ -86,7 +86,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
             return RefreshIndicator(
               onRefresh: () async {
                 await provider.fetchServiceOrders();
-                await provider.fetchUsers();
+                await provider.fetchMechanics();
               },
               child: ListView.builder(
                 padding: const EdgeInsets.all(16).copyWith(bottom: 80),
@@ -115,7 +115,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
 
     final isAssigned = order.idMecanico != null;
     final assignedMechanic = isAssigned
-        ? provider.users
+        ? provider.mechanics
               .where((u) => u.idUsuario == order.idMecanico)
               .firstOrNull
         : null;
@@ -838,7 +838,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
     ServiceOrderModel order,
     AdminProvider provider,
   ) {
-    final mechanics = provider.users
+    final mechanics = provider.mechanics
         .where((u) => u.userRole == UserRole.mechanic)
         .toList();
 
